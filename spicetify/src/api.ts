@@ -1,12 +1,14 @@
 import type {
   Album,
   Page,
-  Reference,
-  Term,
+  Passage,
+  Phrase,
   Track,
 } from '../../frontend/src/api/types';
+import type { LyricLine } from './moments';
 
-const API_BASE = 'http://localhost:8080/api';
+export const SITE_BASE = 'http://localhost:8080';
+const API_BASE = `${SITE_BASE}/api`;
 const LARGEST_PAGE_SIZE = 100;
 
 export function listAlbums(): Promise<ReadonlyArray<Album>> {
@@ -19,15 +21,33 @@ export function listAlbumTracks(
   return getAllResults(`/tracks/?album=${albumId}`);
 }
 
-export function listTrackReferences(
-  trackId: number,
-): Promise<ReadonlyArray<Reference>> {
-  return getAllResults(`/references/?track=${trackId}`);
+export function listTrackPhrases(trackId: number): Promise<ReadonlyArray<Phrase>> {
+  return getAllResults(`/phrases/?track=${trackId}`);
 }
 
-export function listTerms(): Promise<ReadonlyArray<Term>> {
-  return getAllResults('/terms/');
+export function listTrackPassages(trackId: number): Promise<ReadonlyArray<Passage>> {
+  return getAllResults(`/passages/?track=${trackId}`);
 }
+
+export async function listTrackLines(trackId: number): Promise<ReadonlyArray<LyricLine>> {
+  try {
+    const lyrics = await getJson<{ readonly lines: ReadonlyArray<LyricLine> }>(
+      `/tracks/${trackId}/lyrics/`,
+    );
+    return lyrics.lines;
+  } catch (error: unknown) {
+    if (error instanceof ApiError) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+export function buildBreakdownLink(passage: Passage): string {
+  return `${SITE_BASE}/tracks/${passage.track}?passage=${passage.id}`;
+}
+
+class ApiError extends Error {}
 
 async function getAllResults<TItem>(path: string): Promise<ReadonlyArray<TItem>> {
   const separator = path.includes('?') ? '&' : '?';
@@ -40,7 +60,7 @@ async function getAllResults<TItem>(path: string): Promise<ReadonlyArray<TItem>>
 async function getJson<TResult>(path: string): Promise<TResult> {
   const response = await fetch(`${API_BASE}${path}`);
   if (!response.ok) {
-    throw new Error(`Cypher API answered ${response.status} for ${path}`);
+    throw new ApiError(`Cypher API answered ${response.status} for ${path}`);
   }
   return response.json();
 }

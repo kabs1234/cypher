@@ -1,19 +1,18 @@
-import type { Term, Track } from '../../frontend/src/api/types';
-import { listTerms, listTrackReferences } from './api';
+import type { Track } from '../../frontend/src/api/types';
+import { listTrackLines, listTrackPassages, listTrackPhrases } from './api';
 import {
   findCypherTrack,
   readSpotifyTrackInfo,
   type SpotifyTrackInfo,
 } from './matching';
-import { findActiveMoment, groupByTimestamp, type Moment } from './moments';
+import { buildMoments, countMomentItems, findActiveMoment, type Moment } from './moments';
 import { createLiveCard, type LiveCard } from './ui/card';
-import { openReferencePanel } from './ui/panel';
-import { formatReferenceCount } from './ui/parts';
+import { openMomentPanel } from './ui/panel';
+import { formatExplainedCount } from './ui/parts';
 
 type TrackContext = {
   readonly track: Track;
   readonly moments: ReadonlyArray<Moment>;
-  readonly termsById: ReadonlyMap<number, Term>;
 };
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -80,16 +79,12 @@ export class CypherSession {
     this.activeSeconds = undefined;
     this.dismissedSeconds = new Set();
     this.card.hide();
-    const referenceCount =
-      context?.moments.reduce(
-        (total, moment) => total + moment.references.length,
-        0,
-      ) ?? 0;
-    this.button.disabled = referenceCount === 0;
-    this.button.active = referenceCount > 0;
+    const explainedCount = countMomentItems(context?.moments ?? []);
+    this.button.disabled = explainedCount === 0;
+    this.button.active = explainedCount > 0;
     this.button.label =
-      referenceCount > 0
-        ? `Cypher: ${formatReferenceCount(referenceCount)} on this track`
+      explainedCount > 0
+        ? `Cypher: ${formatExplainedCount(explainedCount)} on this track`
         : IDLE_LABEL;
     this.handleProgress(Spicetify.Player.getProgress());
   }
@@ -116,7 +111,7 @@ export class CypherSession {
       this.card.hide();
       return;
     }
-    this.card.show(moment, this.context.termsById);
+    this.card.show(moment);
   }
 
   private dismiss(seconds: number): void {
@@ -128,7 +123,7 @@ export class CypherSession {
     if (!this.context) {
       return;
     }
-    openReferencePanel({
+    openMomentPanel({
       ...this.context,
       focusSeconds,
       onSeek: (seconds) => seekTo(seconds),
@@ -143,15 +138,12 @@ async function loadTrackContext(
   if (!track) {
     return undefined;
   }
-  const [references, terms] = await Promise.all([
-    listTrackReferences(track.id),
-    listTerms(),
+  const [phrases, passages, lines] = await Promise.all([
+    listTrackPhrases(track.id),
+    listTrackPassages(track.id),
+    listTrackLines(track.id),
   ]);
-  return {
-    track,
-    moments: groupByTimestamp(references),
-    termsById: new Map(terms.map((term) => [term.id, term])),
-  };
+  return { track, moments: buildMoments({ phrases, passages, lines }) };
 }
 
 function seekTo(seconds: number): void {

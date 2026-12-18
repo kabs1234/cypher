@@ -120,6 +120,63 @@ const CSS = `
   transform: scale(1.03);
 }
 
+.cypher-card-phrase + .cypher-card-phrase,
+.cypher-card-phrase + .cypher-wordplay {
+  margin-top: 10px;
+}
+
+.cypher-phrase-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.cypher-phrase-original {
+  font-style: italic;
+  font-size: 15px;
+}
+
+.cypher-phrase-arrow {
+  opacity: 0.6;
+}
+
+.cypher-phrase-translated {
+  font-weight: 700;
+}
+
+.cypher-phrase-note {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cypher-wordplay {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-left: 4px solid #f2b705;
+  background: rgba(242, 183, 5, 0.12);
+}
+
+.cypher-wordplay-label {
+  margin: 0 0 2px;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.cypher-wordplay-text {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cypher-wordplay-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+}
+
 .cypher-type {
   display: inline-flex;
   align-items: center;

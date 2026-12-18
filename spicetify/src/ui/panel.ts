@@ -1,23 +1,24 @@
-import type { Reference, Term, Track } from '../../../frontend/src/api/types';
-import { formatTimestamp, type Moment } from '../moments';
+import type { Phrase, Term, Track } from '../../../frontend/src/api/types';
+import { SITE_BASE } from '../api';
+import { countMomentItems, formatTimestamp, type Moment } from '../moments';
 import { createElement } from './dom';
 import {
+  buildPhraseNotes,
+  buildPhrasePair,
+  buildWordplay,
   createStatusBadge,
   createTypeTag,
-  formatReferenceCount,
+  formatExplainedCount,
 } from './parts';
-
-const WEBSITE_BASE = 'http://localhost:8080';
 
 export type PanelOptions = {
   readonly track: Track;
   readonly moments: ReadonlyArray<Moment>;
-  readonly termsById: ReadonlyMap<number, Term>;
   readonly focusSeconds?: number;
   readonly onSeek: (seconds: number) => void;
 };
 
-export function openReferencePanel(options: PanelOptions): void {
+export function openMomentPanel(options: PanelOptions): void {
   const content = createElement('div', {
     className: 'cypher-panel',
     children: [
@@ -34,10 +35,6 @@ export function openReferencePanel(options: PanelOptions): void {
 }
 
 function buildIntro(options: PanelOptions): HTMLElement {
-  const referenceCount = options.moments.reduce(
-    (total, moment) => total + moment.references.length,
-    0,
-  );
   return createElement('div', {
     className: 'cypher-panel-intro',
     children: [
@@ -47,13 +44,13 @@ function buildIntro(options: PanelOptions): HTMLElement {
             className: 'cypher-hatch',
             attributes: { 'aria-hidden': 'true' },
           }),
-          `${formatReferenceCount(referenceCount)}. Timestamps are approximate. Select a time to play from there.`,
+          `${formatExplainedCount(countMomentItems(options.moments))}. Written by AI and can be wrong. Select a time to play from there.`,
         ],
       }),
       createElement('a', {
-        text: 'Open this track on the Cypher website',
+        text: 'Read the whole track with its translation on the Cypher website',
         attributes: {
-          href: `${WEBSITE_BASE}/tracks/${options.track.id}`,
+          href: `${SITE_BASE}/tracks/${options.track.id}`,
           target: '_blank',
           rel: 'noopener noreferrer',
         },
@@ -78,34 +75,23 @@ function buildMoment(moment: Moment, options: PanelOptions): HTMLElement {
       }),
       createElement('div', {
         className: 'cypher-moment-body',
-        children: moment.references.map((reference) =>
-          buildReference(reference, options.termsById.get(reference.term)),
-        ),
+        children: [
+          ...moment.phraseGroups.map(buildPhraseGroup),
+          ...moment.passages.map(buildWordplay),
+        ],
       }),
     ],
   });
 }
 
-function buildReference(
-  reference: Reference,
-  term: Term | undefined,
-): HTMLElement {
+function buildPhraseGroup(phrases: ReadonlyArray<Phrase>): HTMLElement {
+  const terms = phrases.flatMap((phrase) => (phrase.term_detail ? [phrase.term_detail] : []));
   return createElement('article', {
     className: 'cypher-reference',
     children: [
-      createElement('header', {
-        className: 'cypher-reference-head',
-        children: [
-          createElement('h3', { text: reference.term_name }),
-          createTypeTag(reference.term_type),
-          term && createStatusBadge(term.status),
-        ],
-      }),
-      createElement('p', {
-        className: 'cypher-reference-note',
-        text: reference.context_note,
-      }),
-      term && buildTermDetail(term),
+      buildPhrasePair(phrases),
+      ...buildPhraseNotes(phrases),
+      ...terms.map(buildTermDetail),
     ],
   });
 }
@@ -118,15 +104,24 @@ function buildTermDetail(term: Term): HTMLElement {
   return createElement('div', {
     className: 'cypher-term',
     children: [
-      createElement('p', { text: term.explanation }),
+      createElement('header', {
+        className: 'cypher-reference-head',
+        children: [
+          createElement('h3', { text: term.name }),
+          createTypeTag(term.type),
+          createStatusBadge(term.status),
+        ],
+      }),
+      createElement('p', {
+        text: term.explanation_ru || term.explanation,
+        attributes: { lang: term.explanation_ru ? 'ru' : 'en' },
+      }),
       term.explanation_ru &&
+        term.explanation &&
         createElement('details', {
           children: [
-            createElement('summary', { text: 'Read in Russian' }),
-            createElement('p', {
-              text: term.explanation_ru,
-              attributes: { lang: 'ru' },
-            }),
+            createElement('summary', { text: 'Read in English' }),
+            createElement('p', { text: term.explanation }),
           ],
         }),
       term.notes &&

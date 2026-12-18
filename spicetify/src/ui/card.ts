@@ -1,7 +1,6 @@
-import type { Term } from '../../../frontend/src/api/types';
 import { formatTimestamp, type Moment } from '../moments';
 import { createElement } from './dom';
-import { createTypeTag } from './parts';
+import { buildPhrasePair, buildPhraseNotes, buildTermLine, buildWordplay } from './parts';
 
 export type LiveCardHandlers = {
   readonly onOpen: (seconds: number) => void;
@@ -9,7 +8,7 @@ export type LiveCardHandlers = {
 };
 
 export type LiveCard = {
-  readonly show: (moment: Moment, termsById: ReadonlyMap<number, Term>) => void;
+  readonly show: (moment: Moment) => void;
   readonly hide: () => void;
 };
 
@@ -21,25 +20,16 @@ export function createLiveCard(handlers: LiveCardHandlers): LiveCard {
   document.body.append(root);
 
   return {
-    show: (moment, termsById) => {
-      root.replaceChildren(
-        ...buildCardContent(moment, { termsById, handlers }),
-      );
-      root.classList.toggle('is-draft', hasDraftTerm(moment, termsById));
+    show: (moment) => {
+      root.replaceChildren(...buildCardContent(moment, handlers));
+      root.classList.toggle('is-draft', hasDraftTerm(moment));
       root.classList.add('is-visible');
     },
     hide: () => root.classList.remove('is-visible'),
   };
 }
 
-function buildCardContent(
-  moment: Moment,
-  context: {
-    readonly termsById: ReadonlyMap<number, Term>;
-    readonly handlers: LiveCardHandlers;
-  },
-): ReadonlyArray<HTMLElement> {
-  const [first] = moment.references;
+function buildCardContent(moment: Moment, handlers: LiveCardHandlers): ReadonlyArray<HTMLElement> {
   return [
     createElement('header', {
       className: 'cypher-card-head',
@@ -53,47 +43,28 @@ function buildCardContent(
           className: 'cypher-card-close',
           text: '×',
           attributes: { type: 'button', 'aria-label': 'Hide for this moment' },
-          onClick: () => context.handlers.onDismiss(moment.seconds),
+          onClick: () => handlers.onDismiss(moment.seconds),
         }),
       ],
     }),
-    createElement('ul', {
-      className: 'cypher-card-terms',
-      children: moment.references.map((reference) =>
-        createElement('li', {
-          children: [
-            createElement('span', {
-              className: 'cypher-card-term',
-              text: reference.term_name,
-            }),
-            createTypeTag(reference.term_type),
-          ],
-        }),
-      ),
-    }),
-    moment.references.length === 1 && first
-      ? createElement('p', {
-          className: 'cypher-card-note',
-          text: first.context_note,
-        })
-      : createElement('p', {
-          className: 'cypher-card-note',
-          text: `${moment.references.length} things come up at this moment.`,
-        }),
+    ...moment.phraseGroups.map((group) =>
+      createElement('div', {
+        className: 'cypher-card-phrase',
+        children: [buildPhrasePair(group), ...buildPhraseNotes(group), buildTermLine(group)],
+      }),
+    ),
+    ...moment.passages.map(buildWordplay),
     createElement('button', {
       className: 'cypher-card-open',
-      text: 'Read the explanation',
+      text: 'Show every note on this track',
       attributes: { type: 'button' },
-      onClick: () => context.handlers.onOpen(moment.seconds),
+      onClick: () => handlers.onOpen(moment.seconds),
     }),
   ];
 }
 
-function hasDraftTerm(
-  moment: Moment,
-  termsById: ReadonlyMap<number, Term>,
-): boolean {
-  return moment.references.some(
-    (reference) => termsById.get(reference.term)?.status === 'ai_generated',
+function hasDraftTerm(moment: Moment): boolean {
+  return moment.phraseGroups.some((group) =>
+    group.some((phrase) => phrase.term_detail?.status === 'ai_generated'),
   );
 }
