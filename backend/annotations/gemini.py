@@ -1,3 +1,4 @@
+import time
 from collections.abc import Sequence
 from typing import NamedTuple, Protocol, TypeVar
 
@@ -12,6 +13,10 @@ HTTP_TOO_MANY_REQUESTS = 429
 QUOTA_EXHAUSTED = "Gemini's free quota is used up for now. Try again later."
 NO_ANSWER = "Gemini returned no answer for this track."
 BAD_ANSWER = "Gemini's answer didn't match the annotation format."
+MODEL_BUSY = "Gemini is busy right now. Try again in a few minutes."
+RETRY_WAITS_SECONDS = (60,)
+
+wait = time.sleep
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
@@ -55,6 +60,17 @@ def send_request(client: AnnotationClient, prompt: Prompt, schema: type[BaseMode
         response_mime_type="application/json",
         response_json_schema=schema.model_json_schema(),
     )
+    for pause_seconds in (*RETRY_WAITS_SECONDS, None):
+        try:
+            return generate_once(client, prompt, config)
+        except errors.ServerError as error:
+            if pause_seconds is None:
+                raise GenerationFailed(MODEL_BUSY) from error
+            wait(pause_seconds)
+    raise GenerationFailed(MODEL_BUSY)
+
+
+def generate_once(client: AnnotationClient, prompt: Prompt, config: types.GenerateContentConfig) -> str | None:
     try:
         response = client.models.generate_content(model=prompt.model, contents=prompt.request_text, config=config)
     except errors.ClientError as error:
