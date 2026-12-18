@@ -8,24 +8,24 @@
   "album": {
     "title": "DAMN.",
     "release_year": 2017,
-    "overview_status": "draft",
+    "overview_status": "ai_generated",
     "overview": "DAMN. is Kendrick Lamar's fourth studio album, released on April 14, 2017 by Top Dawg Entertainment, Aftermath Entertainment and Interscope Records. It has 14 tracks, and every title is a single word in capital letters ending with a period (BLOOD., DNA., PRIDE., HUMBLE., FEAR. and so on). Many titles come in pairs of opposite or related ideas, such as PRIDE. and HUMBLE. or LUST. and LOVE.\n\nThemes: faith and God, fear, temptation, pride and humility, loyalty, and Black identity in America. Religion is central: Lamar's cousin Carl Duckworth, a member of the Black Hebrew Israelites, appears in voicemails that cite the Book of Deuteronomy and its warnings about punishment for disobeying God. Media criticism is another thread: clips of Fox News commentators attacking his 2015 BET Awards performance of \"Alright\" are sampled on BLOOD. and DNA., and he answers Geraldo Rivera directly on YAH.\n\nStructure: the album opens with BLOOD., a short spoken story, and closes with DUCKWORTH., a true story about how Top Dawg Entertainment founder Anthony Tiffith once decided not to rob the KFC where Lamar's father worked. Lamar said the album also works in reverse order and that this was planned in the studio; in December 2017 a Collector's Edition was released with the same songs in reversed order.\n\nBefore listening: know that Compton is Lamar's hometown, that Top Dawg Entertainment is his label, and that the album reacts to the national debate around his previous album, To Pimp a Butterfly, and its song \"Alright\". DAMN. won the 2018 Pulitzer Prize for Music, the first winner from outside classical music and jazz, and the Grammy Award for Best Rap Album."
   },
   "tracks": [
-    {"track_number": 1, "title": "BLOOD.", "duration_seconds": 118},
-    {"track_number": 2, "title": "DNA.", "duration_seconds": 185},
-    {"track_number": 3, "title": "YAH.", "duration_seconds": 160},
-    {"track_number": 4, "title": "ELEMENT.", "duration_seconds": 208},
-    {"track_number": 5, "title": "FEEL.", "duration_seconds": 214},
-    {"track_number": 6, "title": "LOYALTY. (feat. Rihanna)", "duration_seconds": 227},
-    {"track_number": 7, "title": "PRIDE.", "duration_seconds": 275},
-    {"track_number": 8, "title": "HUMBLE.", "duration_seconds": 177},
-    {"track_number": 9, "title": "LUST.", "duration_seconds": 307},
-    {"track_number": 10, "title": "LOVE. (feat. Zacari)", "duration_seconds": 213},
-    {"track_number": 11, "title": "XXX. (feat. U2)", "duration_seconds": 254},
-    {"track_number": 12, "title": "FEAR.", "duration_seconds": 460},
-    {"track_number": 13, "title": "GOD.", "duration_seconds": 248},
-    {"track_number": 14, "title": "DUCKWORTH.", "duration_seconds": 248}
+    {"track_number": 1, "title": "BLOOD.", "duration_seconds": 118, "lrclib_id": 564952},
+    {"track_number": 2, "title": "DNA.", "duration_seconds": 185, "lrclib_id": 567910},
+    {"track_number": 3, "title": "YAH.", "duration_seconds": 160, "lrclib_id": 586122},
+    {"track_number": 4, "title": "ELEMENT.", "duration_seconds": 208, "lrclib_id": 569129},
+    {"track_number": 5, "title": "FEEL.", "duration_seconds": 214, "lrclib_id": 569783},
+    {"track_number": 6, "title": "LOYALTY. (feat. Rihanna)", "duration_seconds": 227, "lrclib_id": 972352},
+    {"track_number": 7, "title": "PRIDE.", "duration_seconds": 275, "lrclib_id": 577604},
+    {"track_number": 8, "title": "HUMBLE.", "duration_seconds": 177, "lrclib_id": 571579},
+    {"track_number": 9, "title": "LUST.", "duration_seconds": 307, "lrclib_id": 573895},
+    {"track_number": 10, "title": "LOVE. (feat. Zacari)", "duration_seconds": 213, "lrclib_id": 1017555},
+    {"track_number": 11, "title": "XXX. (feat. U2)", "duration_seconds": 254, "lrclib_id": 972581},
+    {"track_number": 12, "title": "FEAR.", "duration_seconds": 460, "lrclib_id": 569779},
+    {"track_number": 13, "title": "GOD.", "duration_seconds": 248, "lrclib_id": 570767},
+    {"track_number": 14, "title": "DUCKWORTH.", "duration_seconds": 248, "lrclib_id": 567924}
   ],
   "terms": [
     {

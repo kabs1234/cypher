@@ -38,6 +38,8 @@ class AlbumSerializer(serializers.ModelSerializer):
 
 class TrackSerializer(serializers.ModelSerializer):
     album_title = serializers.CharField(source="album.title", read_only=True)
+    artist = serializers.IntegerField(source="album.artist_id", read_only=True)
+    artist_name = serializers.CharField(source="album.artist.name", read_only=True)
 
     class Meta:
         model = Track
@@ -46,10 +48,15 @@ class TrackSerializer(serializers.ModelSerializer):
             "title",
             "album",
             "album_title",
+            "artist",
+            "artist_name",
             "track_number",
             "duration_seconds",
+            "lrclib_id",
+            "annotation_status",
             *TIMESTAMP_FIELDS,
         ]
+        read_only_fields = ["lrclib_id", "annotation_status"]
 
 
 class TermSerializer(serializers.ModelSerializer):
@@ -73,6 +80,7 @@ class TrackReferenceSerializer(serializers.ModelSerializer):
     term_name = serializers.CharField(source="term.name", read_only=True)
     term_type = serializers.CharField(source="term.type", read_only=True)
     timestamp = serializers.SerializerMethodField()
+    term_detail = TermSerializer(source="term", read_only=True)
 
     class Meta:
         model = TrackReference
@@ -86,6 +94,9 @@ class TrackReferenceSerializer(serializers.ModelSerializer):
             "timestamp_seconds",
             "timestamp",
             "context_note",
+            "line_index",
+            "quote",
+            "term_detail",
             *TIMESTAMP_FIELDS,
         ]
 

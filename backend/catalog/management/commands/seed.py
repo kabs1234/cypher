@@ -4,7 +4,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from catalog.models import Album, Artist, Term, Track, TrackReference
+from catalog.models import Album, AnnotationStatus, Artist, Term, Track, TrackReference
 
 SEED_DATA_DIR = Path(__file__).resolve().parents[2] / "seed_data"
 
@@ -27,7 +27,10 @@ def load_album_file(seed_file: Path) -> Album:
     artist = get_or_create_artist(data["artist"])
     album = Album.objects.create(artist=artist, **data["album"])
     tracks_by_number = {
-        track["track_number"]: Track.objects.create(album=album, **track) for track in data["tracks"]
+        track["track_number"]: Track.objects.create(
+            album=album, annotation_status=AnnotationStatus.DONE, **track
+        )
+        for track in data["tracks"]
     }
     for term in data["terms"]:
         get_or_create_term(term)
