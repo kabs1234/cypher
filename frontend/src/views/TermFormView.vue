@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { terms } from '@/api/resources';
@@ -9,11 +10,11 @@ import FormField from '@/components/FormField.vue';
 import LoadState from '@/components/LoadState.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useSubmit } from '@/composables/useSubmit';
-import { STATUS_LABELS, TERM_TYPE_LABELS } from '@/format';
 
 const props = defineProps<{ id: number }>();
 
 const router = useRouter();
+const { t } = useI18n();
 const form = reactive<TermPayload>({
   name: '',
   type: 'other',
@@ -47,7 +48,7 @@ function pickPayload(term: TermPayload): TermPayload {
 
 <template>
   <p class="breadcrumb">
-    <RouterLink :to="{ name: 'terms' }">Terms</RouterLink>
+    <RouterLink :to="{ name: 'terms' }">{{ t('nav.terms') }}</RouterLink>
   </p>
   <LoadState
     :is-loading="existing.isLoading.value"
@@ -55,14 +56,12 @@ function pickPayload(term: TermPayload): TermPayload {
     @retry="existing.reload"
   >
     <form class="term-form" novalidate @submit.prevent="save">
-      <h1 class="term-form-title">Edit {{ existing.data.value?.name }}</h1>
-      <p class="term-form-lead">
-        The AI wrote this term. Fix what it got wrong, then mark it Reviewed.
-      </p>
+      <h1 class="term-form-title">{{ t('term.editTitle', { name: existing.data.value?.name ?? '' }) }}</h1>
+      <p class="term-form-lead">{{ t('term.editLead') }}</p>
 
       <FormErrors :errors="errors" :form-error="formError" />
 
-      <FormField id="term-name" label="Name" :errors="errors.name">
+      <FormField id="term-name" :label="t('term.name')" :errors="errors.name">
         <input
           id="term-name"
           v-model="form.name"
@@ -72,18 +71,18 @@ function pickPayload(term: TermPayload): TermPayload {
       </FormField>
 
       <div class="term-form-row">
-        <FormField id="term-type" label="Type" :errors="errors.type">
+        <FormField id="term-type" :label="t('terms.type')" :errors="errors.type">
           <select id="term-type" v-model="form.type">
             <option v-for="type in TERM_TYPES" :key="type" :value="type">
-              {{ TERM_TYPE_LABELS[type] }}
+              {{ t(`termType.${type}`) }}
             </option>
           </select>
         </FormField>
 
-        <FormField id="term-status" label="Status" :errors="errors.status">
+        <FormField id="term-status" :label="t('terms.status')" :errors="errors.status">
           <select id="term-status" v-model="form.status">
             <option v-for="status in STATUSES" :key="status" :value="status">
-              {{ STATUS_LABELS[status] }}
+              {{ t(`status.${status}`) }}
             </option>
           </select>
         </FormField>
@@ -91,8 +90,8 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <FormField
         id="term-explanation"
-        label="Explanation"
-        hint="Plain English for a listener who doesn't know the culture."
+        :label="t('term.explanation')"
+        :hint="t('term.explanationHint')"
         :errors="errors.explanation"
       >
         <textarea
@@ -104,7 +103,8 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <FormField
         id="term-explanation-ru"
-        label="Explanation in Russian (optional)"
+        :label="t('term.explanationRu')"
+        :hint="t('term.explanationRuHint')"
         :errors="errors.explanation_ru"
       >
         <textarea
@@ -117,8 +117,8 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <FormField
         id="term-sources"
-        label="Sources"
-        hint="One URL per line."
+        :label="t('term.sources')"
+        :hint="t('term.sourcesHint')"
         :errors="errors.sources"
       >
         <textarea id="term-sources" v-model="form.sources" rows="3"></textarea>
@@ -126,8 +126,8 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <FormField
         id="term-notes"
-        label="Editor's notes (optional)"
-        hint="For example: regional usage, or a meaning people disagree on."
+        :label="t('term.notes')"
+        :hint="t('term.notesHint')"
         :errors="errors.notes"
       >
         <textarea id="term-notes" v-model="form.notes" rows="2"></textarea>
@@ -135,13 +135,13 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <div class="term-form-actions">
         <button type="submit" class="button" :disabled="isSaving">
-          Save changes
+          {{ t('common.saveChanges') }}
         </button>
         <RouterLink
           :to="{ name: 'term', params: { id } }"
           class="button button-quiet"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </RouterLink>
       </div>
     </form>

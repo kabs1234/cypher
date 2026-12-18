@@ -15,6 +15,7 @@ import CollectionListView from '@/views/CollectionListView.vue';
 import CollectionView from '@/views/CollectionView.vue';
 import ImportView from '@/views/ImportView.vue';
 import LoginView from '@/views/LoginView.vue';
+import NeedsReviewView from '@/views/NeedsReviewView.vue';
 import NotFoundView from '@/views/NotFoundView.vue';
 import SignupView from '@/views/SignupView.vue';
 import TermFormView from '@/views/TermFormView.vue';
@@ -75,10 +76,16 @@ export const router = createRouter({
       meta: { requiresAuth: true, staffOnly: true },
     },
     {
+      path: '/review',
+      name: 'review',
+      component: NeedsReviewView,
+      meta: { requiresAuth: true, staffOnly: true },
+    },
+    {
       path: '/search',
       name: 'import',
       component: ImportView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, staffOnly: true },
     },
     {
       path: '/collections',

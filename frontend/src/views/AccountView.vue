@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { changePassword, deleteAccount, updateMe } from '@/api/auth';
@@ -9,6 +10,7 @@ import FormField from '@/components/FormField.vue';
 import { useSubmit } from '@/composables/useSubmit';
 
 const router = useRouter();
+const { t } = useI18n();
 const auth = useAuth();
 
 const profile = reactive({
@@ -43,9 +45,7 @@ function savePassword(): Promise<void> {
 }
 
 function removeAccount(): Promise<void> {
-  const message =
-    'Delete your account? Your collections are deleted with it. This cannot be undone.';
-  if (!window.confirm(message)) {
+  if (!window.confirm(t('account.deleteConfirm'))) {
     return Promise.resolve();
   }
   return deleteForm.submit(async () => {
@@ -57,18 +57,18 @@ function removeAccount(): Promise<void> {
 </script>
 
 <template>
-  <h1 class="account-title">Your account</h1>
+  <h1 class="account-title">{{ t('account.title') }}</h1>
 
   <div class="account-sections">
     <form class="auth-form" novalidate @submit.prevent="saveProfile">
-      <h2 class="section-title">Profile</h2>
+      <h2 class="section-title">{{ t('account.profile') }}</h2>
       <FormErrors
         :errors="profileForm.errors.value"
         :form-error="profileForm.formError.value"
       />
       <FormField
         id="account-username"
-        label="Username"
+        :label="t('auth.username')"
         :errors="profileForm.errors.value.username"
       >
         <input
@@ -80,7 +80,7 @@ function removeAccount(): Promise<void> {
       </FormField>
       <FormField
         id="account-email"
-        label="Email"
+        :label="t('account.email')"
         :errors="profileForm.errors.value.email"
       >
         <input
@@ -96,21 +96,21 @@ function removeAccount(): Promise<void> {
           class="button"
           :disabled="profileForm.isSaving.value"
         >
-          Save profile
+          {{ t('account.saveProfile') }}
         </button>
-        <p v-if="profileSaved" role="status">Saved.</p>
+        <p v-if="profileSaved" role="status">{{ t('account.saved') }}</p>
       </div>
     </form>
 
     <form class="auth-form" novalidate @submit.prevent="savePassword">
-      <h2 class="section-title">Password</h2>
+      <h2 class="section-title">{{ t('account.password') }}</h2>
       <FormErrors
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
       />
       <FormField
         id="account-current-password"
-        label="Current password"
+        :label="t('account.currentPassword')"
         :errors="passwordForm.errors.value.current_password"
       >
         <input
@@ -122,7 +122,7 @@ function removeAccount(): Promise<void> {
       </FormField>
       <FormField
         id="account-new-password"
-        label="New password"
+        :label="t('account.newPassword')"
         :errors="passwordForm.errors.value.new_password"
       >
         <input
@@ -138,21 +138,21 @@ function removeAccount(): Promise<void> {
           class="button"
           :disabled="passwordForm.isSaving.value"
         >
-          Change password
+          {{ t('account.changePassword') }}
         </button>
-        <p v-if="passwordSaved" role="status">Password changed.</p>
+        <p v-if="passwordSaved" role="status">{{ t('account.passwordChanged') }}</p>
       </div>
     </form>
 
     <form class="auth-form danger-zone" novalidate @submit.prevent="removeAccount">
-      <h2 class="section-title">Delete account</h2>
+      <h2 class="section-title">{{ t('account.deleteTitle') }}</h2>
       <FormErrors
         :errors="deleteForm.errors.value"
         :form-error="deleteForm.formError.value"
       />
       <FormField
         id="account-delete-password"
-        label="Your password"
+        :label="t('account.yourPassword')"
         :errors="deleteForm.errors.value.password"
       >
         <input
@@ -168,7 +168,7 @@ function removeAccount(): Promise<void> {
           class="button button-danger"
           :disabled="deleteForm.isSaving.value"
         >
-          Delete my account
+          {{ t('account.deleteButton') }}
         </button>
       </div>
     </form>

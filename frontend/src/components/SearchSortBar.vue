@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 export type SortOption = { readonly value: string; readonly label: string };
 
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   'update:ordering': [ordering: string];
 }>();
 
+const { t } = useI18n();
 const draft = ref(props.search);
 let pendingSearch: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(pendingSearch));
       />
     </label>
     <label class="sort-field">
-      Sort by
+      {{ t('common.sortBy') }}
       <select :value="ordering" @change="selectOrdering">
         <option v-for="option in options" :key="option.value" :value="option.value">
           {{ option.label }}

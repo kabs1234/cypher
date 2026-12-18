@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import { useAuth } from '@/auth/useAuth';
@@ -9,6 +10,7 @@ import FormField from '@/components/FormField.vue';
 import { useSubmit } from '@/composables/useSubmit';
 
 const route = useRoute();
+const { t } = useI18n();
 const router = useRouter();
 const { signUp } = useAuth();
 const form = reactive({ username: '', email: '', password: '' });
@@ -24,15 +26,12 @@ function createAccount(): Promise<void> {
 
 <template>
   <form class="auth-form" novalidate @submit.prevent="createAccount">
-    <h1 class="auth-title">Sign up</h1>
-    <p class="auth-lead">
-      Your account starts with a Favorites collection. Everything you save
-      stays private to you.
-    </p>
+    <h1 class="auth-title">{{ t('auth.signUpTitle') }}</h1>
+    <p class="auth-lead">{{ t('auth.signUpLead') }}</p>
 
     <FormErrors :errors="errors" :form-error="formError" />
 
-    <FormField id="signup-username" label="Username" :errors="errors.username">
+    <FormField id="signup-username" :label="t('auth.username')" :errors="errors.username">
       <input
         id="signup-username"
         v-model="form.username"
@@ -43,7 +42,7 @@ function createAccount(): Promise<void> {
 
     <FormField
       id="signup-email"
-      label="Email (optional)"
+      :label="t('auth.emailOptional')"
       :errors="errors.email"
     >
       <input
@@ -56,8 +55,8 @@ function createAccount(): Promise<void> {
 
     <FormField
       id="signup-password"
-      label="Password"
-      hint="At least 8 characters, not only numbers, not a common password."
+      :label="t('auth.password')"
+      :hint="t('auth.passwordHint')"
       :errors="errors.password"
     >
       <input
@@ -70,10 +69,10 @@ function createAccount(): Promise<void> {
 
     <div class="auth-actions">
       <button type="submit" class="button" :disabled="isSaving">
-        Create account
+        {{ t('auth.createAccount') }}
       </button>
       <RouterLink :to="{ name: 'login', query: route.query }">
-        Already have an account? Log in
+        {{ t('auth.haveAccount') }}
       </RouterLink>
     </div>
   </form>

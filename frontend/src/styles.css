@@ -22,7 +22,7 @@
     var(--ink) 6px 9px
   );
 
-  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-display: 'Archivo Variable', 'Roboto Flex Variable', 'Arial Narrow', sans-serif;
   --font-reading: 'Source Serif 4 Variable', Georgia, serif;
 
   --space-1: 0.25rem;

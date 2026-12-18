@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -10,11 +11,12 @@ import FormField from '@/components/FormField.vue';
 import LoadState from '@/components/LoadState.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useSubmit } from '@/composables/useSubmit';
-import { parseYear, STATUS_LABELS } from '@/format';
+import { parseYear } from '@/format';
 
 const props = defineProps<{ id: number }>();
 
 const router = useRouter();
+const { t } = useI18n();
 const form = reactive<{
   title: string;
   releaseYear: string | number;
@@ -52,8 +54,7 @@ async function removeAlbum(): Promise<void> {
   if (!album) {
     return;
   }
-  const message = `Delete ${album.title}? Its tracks, lyrics and annotations are deleted too.`;
-  if (!window.confirm(message)) {
+  if (!window.confirm(t('album.deleteConfirm', { title: album.title }))) {
     return;
   }
   deleteError.value = undefined;
@@ -69,7 +70,7 @@ async function removeAlbum(): Promise<void> {
 <template>
   <p class="breadcrumb">
     <RouterLink :to="{ name: 'album', params: { id } }">
-      {{ existing.data.value?.title ?? 'Album' }}
+      {{ existing.data.value?.title ?? t('album.fallbackTitle') }}
     </RouterLink>
   </p>
   <LoadState
@@ -78,17 +79,17 @@ async function removeAlbum(): Promise<void> {
     @retry="existing.reload"
   >
     <form class="album-form" novalidate @submit.prevent="save">
-      <h1 class="album-form-title">Edit album</h1>
+      <h1 class="album-form-title">{{ t('album.editTitle') }}</h1>
 
       <FormErrors :errors="errors" :form-error="formError" />
 
       <div class="album-form-row">
-        <FormField id="album-title" label="Title" :errors="errors.title">
+        <FormField id="album-title" :label="t('album.title')" :errors="errors.title">
           <input id="album-title" v-model="form.title" type="text" />
         </FormField>
         <FormField
           id="album-year"
-          label="Release year"
+          :label="t('album.releaseYear')"
           :errors="errors.release_year"
         >
           <input
@@ -103,8 +104,8 @@ async function removeAlbum(): Promise<void> {
 
       <FormField
         id="album-overview"
-        label="Briefing"
-        hint="What a listener should know before playing the album. Separate paragraphs with a blank line."
+        :label="t('album.briefing')"
+        :hint="t('album.briefingHint')"
         :errors="errors.overview"
       >
         <textarea id="album-overview" v-model="form.overview" rows="10"></textarea>
@@ -112,28 +113,28 @@ async function removeAlbum(): Promise<void> {
 
       <FormField
         id="album-status"
-        label="Briefing status"
+        :label="t('album.briefingStatus')"
         :errors="errors.overview_status"
       >
         <select id="album-status" v-model="form.overviewStatus">
           <option v-for="status in STATUSES" :key="status" :value="status">
-            {{ STATUS_LABELS[status] }}
+            {{ t(`status.${status}`) }}
           </option>
         </select>
       </FormField>
 
       <div class="album-form-actions">
         <button type="submit" class="button" :disabled="isSaving">
-          Save changes
+          {{ t('common.saveChanges') }}
         </button>
         <RouterLink
           :to="{ name: 'album', params: { id } }"
           class="button button-quiet"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </RouterLink>
         <button type="button" class="button button-danger" @click="removeAlbum">
-          Delete album
+          {{ t('album.deleteButton') }}
         </button>
       </div>
       <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>

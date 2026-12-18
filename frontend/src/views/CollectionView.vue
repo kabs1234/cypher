@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -24,12 +25,9 @@ import { formatDuration } from '@/format';
 
 const PAGE_SIZE = 20;
 const ALL_KINDS = '';
-const KIND_LABELS: Readonly<Record<ItemKind, string>> = {
-  track: 'Tracks',
-  term: 'Terms',
-};
 
 const props = defineProps<{ id: number }>();
+const { t } = useI18n();
 
 const query = useQueryState({ kind: ALL_KINDS, page: '1' });
 const details = reactive({ name: '', description: '' });
@@ -77,7 +75,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
 
 <template>
   <p class="breadcrumb">
-    <RouterLink :to="{ name: 'collections' }">Collections</RouterLink>
+    <RouterLink :to="{ name: 'collections' }">{{ t('collections.breadcrumb') }}</RouterLink>
   </p>
   <LoadState
     :is-loading="collection.isLoading.value"
@@ -91,7 +89,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
           {{ collection.data.value.description }}
         </p>
         <button type="button" class="button button-quiet" @click="isEditing = true">
-          Rename or describe
+          {{ t('collections.rename') }}
         </button>
       </header>
       <form v-else class="auth-form" novalidate @submit.prevent="saveDetails">
@@ -99,28 +97,28 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
           :errors="detailsForm.errors.value"
           :form-error="detailsForm.formError.value"
         />
-        <FormField id="detail-name" label="Name" :errors="detailsForm.errors.value.name">
+        <FormField id="detail-name" :label="t('collections.name')" :errors="detailsForm.errors.value.name">
           <input id="detail-name" v-model="details.name" type="text" maxlength="80" />
         </FormField>
         <FormField
           id="detail-description"
-          label="Description"
+          :label="t('collections.description')"
           :errors="detailsForm.errors.value.description"
         >
           <input id="detail-description" v-model="details.description" type="text" />
         </FormField>
         <div class="auth-actions">
           <button type="submit" class="button" :disabled="detailsForm.isSaving.value">
-            Save
+            {{ t('common.save') }}
           </button>
           <button type="button" class="button button-quiet" @click="isEditing = false">
-            Cancel
+            {{ t('common.cancel') }}
           </button>
         </div>
       </form>
 
       <fieldset class="kind-tabs">
-        <legend class="visually-hidden">Show</legend>
+        <legend class="visually-hidden">{{ t('collections.show') }}</legend>
         <label class="chip">
           <input
             type="radio"
@@ -128,7 +126,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
             :checked="query.state.value.kind === ALL_KINDS"
             @change="query.set({ kind: ALL_KINDS })"
           />
-          Everything
+          {{ t('collections.everything') }}
         </label>
         <label v-for="kind in ITEM_KINDS" :key="kind" class="chip">
           <input
@@ -137,7 +135,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
             :checked="query.state.value.kind === kind"
             @change="query.set({ kind })"
           />
-          {{ KIND_LABELS[kind] }}
+          {{ t(`collections.kinds.${kind}`) }}
         </label>
       </fieldset>
 
@@ -149,7 +147,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
         @retry="items.reload"
       >
         <p v-if="!items.data.value?.count" class="empty">
-          Nothing saved here yet. Use the Save button on a track or term.
+          {{ t('collections.emptyItems') }}
         </p>
         <ul v-else class="item-list">
           <li v-for="item in items.data.value?.results" :key="item.id" class="item-row">
@@ -161,8 +159,12 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
                 {{ item.track_detail.title }}
               </RouterLink>
               <p class="item-meta">
-                Track by {{ item.track_detail.artist_name }},
-                {{ formatDuration(item.track_detail.duration_seconds) }}
+                {{
+                  t('collections.trackBy', {
+                    artist: item.track_detail.artist_name,
+                    duration: formatDuration(item.track_detail.duration_seconds),
+                  })
+                }}
               </p>
             </template>
             <template v-else-if="item.term_detail">
@@ -176,12 +178,27 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
                 <TypeTag :type="item.term_detail.type" />
               </p>
             </template>
+            <template v-else-if="item.phrase_detail">
+              <p class="item-phrase">
+                <span class="item-original" lang="en">{{ item.phrase_detail.original }}</span>
+                <template v-if="item.phrase_detail.translated">
+                  <span class="item-arrow" aria-hidden="true">→</span>
+                  <span class="item-translated" lang="ru">{{ item.phrase_detail.translated }}</span>
+                </template>
+              </p>
+              <p v-if="item.phrase_detail.note" class="item-note" lang="ru">{{ item.phrase_detail.note }}</p>
+              <p class="item-meta">
+                <RouterLink :to="{ name: 'track', params: { id: item.phrase_detail.track } }">
+                  {{ t('collections.phraseFrom', { track: item.phrase_detail.track_title }) }}
+                </RouterLink>
+              </p>
+            </template>
             <button
               type="button"
               class="button button-quiet"
               @click="removeFromCollection(item)"
             >
-              Remove
+              {{ t('common.remove') }}
             </button>
           </li>
         </ul>
@@ -257,9 +274,37 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
   color: var(--muted);
 }
 
+.item-phrase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.item-original {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1.25rem;
+}
+
+.item-arrow {
+  color: var(--muted);
+}
+
+.item-translated {
+  font-weight: 800;
+  font-size: 1.125rem;
+}
+
+.item-note {
+  grid-column: 1;
+  max-width: var(--measure);
+  font-family: var(--font-reading);
+}
+
 .item-row .button {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
 }
 
 .remove-error {

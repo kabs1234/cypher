@@ -1,33 +1,12 @@
-import type { AnnotationStatus, Status, TermType } from '@/api/types';
+import type { AnnotationStatus } from '@/api/types';
+import { i18n } from '@/i18n';
 
 const SECONDS_PER_MINUTE = 60;
-
-export const STATUS_LABELS: Readonly<Record<Status, string>> = {
-  ai_generated: 'AI-generated',
-  reviewed: 'Reviewed',
-};
-
-export const TERM_TYPE_LABELS: Readonly<Record<TermType, string>> = {
-  slang: 'Slang',
-  person: 'Person',
-  place: 'Place',
-  event: 'Event',
-  brand: 'Brand',
-  religion: 'Religion',
-  other: 'Other',
-};
 
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
   const seconds = totalSeconds % SECONDS_PER_MINUTE;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
-}
-
-export function formatReferenceCount(count: number): string {
-  if (count === 0) {
-    return 'No references yet';
-  }
-  return count === 1 ? '1 reference' : `${count} references`;
 }
 
 export function splitSources(sources: string): ReadonlyArray<string> {
@@ -64,20 +43,21 @@ export function formatAlbumByline(album: {
     : `${album.artist_name}, ${album.release_year}`;
 }
 
-export function formatTrackAnnotations(track: {
-  readonly annotation_status: AnnotationStatus;
-  readonly reference_count: number;
+export function formatTrackReading(track: {
+  readonly breakdown_status: AnnotationStatus;
+  readonly passage_count: number;
 }): string {
-  switch (track.annotation_status) {
+  const { t } = i18n.global;
+  switch (track.breakdown_status) {
     case 'queued':
     case 'running':
-      return 'Generating annotations…';
+      return t('trackStatus.generating');
     case 'failed':
-      return 'Annotation failed';
+      return t('trackStatus.failed');
     case 'none':
-      return 'Not annotated yet';
+      return t('trackStatus.none');
     case 'done':
-      return formatReferenceCount(track.reference_count);
+      return t('trackStatus.passages', track.passage_count);
   }
 }
 

@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 import type { TermType } from '@/api/types';
-import { TERM_TYPE_LABELS } from '@/format';
 
 defineProps<{ type: TermType }>();
+const { t } = useI18n();
 </script>
 
 <template>
   <span class="type-tag" :style="{ '--tag-color': `var(--type-${type})` }">
-    {{ TERM_TYPE_LABELS[type] }}
+    {{ t(`termType.${type}`) }}
   </span>
 </template>
 

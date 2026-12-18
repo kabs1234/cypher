@@ -1,5 +1,5 @@
 import { requestJson } from './client';
-import type { Track } from './types';
+import type { GenerationStep, RegenerationImpact, Track } from './types';
 
 export type LyricLine = {
   readonly index: number;
@@ -25,6 +25,7 @@ export type LrclibResult = {
 
 export type GenerationJob = {
   readonly id: number;
+  readonly step: GenerationStep;
   readonly status: string;
   readonly track: number;
 };
@@ -44,6 +45,16 @@ export function importTrack(lrclibId: number): Promise<Track> {
   });
 }
 
-export function generateAnnotations(trackId: number): Promise<GenerationJob> {
-  return requestJson(`/tracks/${trackId}/generate/`, { method: 'POST' });
+export function generate(trackId: number, step: GenerationStep): Promise<GenerationJob> {
+  return requestJson(`/tracks/${trackId}/generate/`, {
+    method: 'POST',
+    body: JSON.stringify({ step }),
+  });
+}
+
+export function getRegenerationImpact(
+  trackId: number,
+  step: GenerationStep,
+): Promise<RegenerationImpact> {
+  return requestJson(`/tracks/${trackId}/regeneration-impact/?${new URLSearchParams({ step })}`);
 }

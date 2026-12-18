@@ -21,6 +21,12 @@ export const ANNOTATION_STATUSES = [
 ] as const;
 export type AnnotationStatus = (typeof ANNOTATION_STATUSES)[number];
 
+export const GENERATION_STEPS = ['full', 'translation', 'breakdown'] as const;
+export type GenerationStep = (typeof GENERATION_STEPS)[number];
+
+export const PHRASE_ORIGINS = ['translation', 'breakdown'] as const;
+export type PhraseOrigin = (typeof PHRASE_ORIGINS)[number];
+
 export type Page<TItem> = {
   readonly count: number;
   readonly next: string | null;
@@ -76,9 +82,10 @@ export type Track = Stored & {
   readonly track_number: number | null;
   readonly duration_seconds: number;
   readonly lrclib_id: number | null;
-  readonly annotation_status: AnnotationStatus;
-  readonly annotation_error: string | null;
-  readonly reference_count: number;
+  readonly translation_status: AnnotationStatus;
+  readonly breakdown_status: AnnotationStatus;
+  readonly generation_error: string | null;
+  readonly passage_count: number;
 };
 
 export type TermPayload = {
@@ -92,31 +99,76 @@ export type TermPayload = {
 };
 export type Term = Stored & TermPayload;
 
-export type Reference = Stored & {
+export type LineTranslation = {
+  readonly id: number;
+  readonly track: number;
+  readonly line_index: number;
+  readonly text: string;
+};
+
+export type Phrase = Stored & {
   readonly track: number;
   readonly track_title: string;
-  readonly term: number;
-  readonly term_name: string;
-  readonly term_type: TermType;
-  readonly term_detail: Term;
-  readonly timestamp_seconds: number;
-  readonly timestamp: string;
-  readonly context_note: string;
-  readonly line_index: number | null;
-  readonly quote: string;
+  readonly line_index: number;
+  readonly seconds: number;
+  readonly original: string;
+  readonly translated: string;
+  readonly note: string;
+  readonly term: number | null;
+  readonly term_detail: Term | null;
+  readonly origin: PhraseOrigin;
+};
+
+export type PhraseChange = {
+  readonly translated: string;
+  readonly note: string;
+  readonly term: number | null;
+};
+
+export type Passage = Stored & {
+  readonly track: number;
+  readonly first_line: number;
+  readonly last_line: number;
+  readonly seconds: number;
+  readonly first_line_text: string;
+  readonly wordplay: string;
+  readonly meaning: string;
+  readonly interpretation: string;
+  readonly is_unclear: boolean;
+  readonly unclear_count: number | null;
+};
+
+export type PassageChange = {
+  readonly first_line: number;
+  readonly last_line: number;
+  readonly wordplay: string;
+  readonly meaning: string;
+  readonly interpretation: string;
+};
+
+export type NeedsReviewPassage = Passage & {
+  readonly track_title: string;
+  readonly album_title: string;
+};
+
+export type RegenerationImpact = {
+  readonly saved_phrases: number;
+  readonly unclear_marks: number;
 };
 
 export type AlbumFilter = ListQuery & { readonly artist?: number };
 export type TrackFilter = ListQuery & {
   readonly album?: number;
   readonly artist?: number;
-  readonly annotation_status?: AnnotationStatus;
+  readonly translation_status?: AnnotationStatus;
+  readonly breakdown_status?: AnnotationStatus;
 };
 export type TermFilter = ListQuery & {
   readonly type?: TermType;
   readonly status?: Status;
 };
-export type ReferenceFilter = ListQuery & {
+export type PhraseFilter = ListQuery & {
   readonly track?: number;
   readonly term?: number;
 };
+export type TrackPartFilter = ListQuery & { readonly track?: number };

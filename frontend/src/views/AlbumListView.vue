@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { albums } from '@/api/resources';
@@ -12,11 +13,12 @@ import { useQueryState } from '@/composables/useQueryState';
 import { formatAlbumByline } from '@/format';
 
 const PAGE_SIZE = 20;
-const SORT_OPTIONS = [
-  { value: 'title', label: 'Title A–Z' },
-  { value: '-release_year', label: 'Newest release' },
-  { value: '-created_at', label: 'Recently added' },
-] as const;
+const { t } = useI18n();
+const sortOptions = computed(() => [
+  { value: 'title', label: t('albums.sortTitle') },
+  { value: '-release_year', label: t('albums.sortNewestRelease') },
+  { value: '-created_at', label: t('albums.sortRecent') },
+]);
 
 const query = useQueryState({ search: '', ordering: 'title', page: '1' });
 
@@ -33,28 +35,24 @@ watch(query.state, reload);
 
 <template>
   <section class="intro">
-    <h1 class="intro-title">Hear what the track is talking about.</h1>
-    <p class="intro-text reading">
-      Hip-hop is full of people, places, events, brands and faith that a
-      listener from elsewhere may not know. Open a track to read its lyrics
-      with those references explained, in English and Russian.
-    </p>
+    <h1 class="intro-title">{{ t('albums.introTitle') }}</h1>
+    <p class="intro-text reading">{{ t('albums.introText') }}</p>
   </section>
 
   <SearchSortBar
-    label="Search albums and artists"
+    :label="t('albums.search')"
     :search="query.state.value.search"
     :ordering="query.state.value.ordering"
-    :options="SORT_OPTIONS"
+    :options="sortOptions"
     @update:search="query.set({ search: $event })"
     @update:ordering="query.set({ ordering: $event })"
   />
 
   <LoadState :is-loading="isLoading && !data" :error="error" @retry="reload">
     <p v-if="!data?.count" class="empty">
-      No albums match. Log in and find a song to import it.
+      {{ t('albums.empty') }}
     </p>
-    <ul v-else class="album-list" aria-label="Albums">
+    <ul v-else class="album-list" :aria-label="t('albums.list')">
       <li v-for="album in data?.results" :key="album.id" class="album-row">
         <RouterLink
           :to="{ name: 'album', params: { id: album.id } }"
@@ -70,7 +68,7 @@ watch(query.state, reload);
           </span>
         </RouterLink>
         <p v-if="album.overview" class="album-status">
-          Briefing
+          {{ t('albums.briefing') }}
           <StatusBadge :status="album.overview_status" />
         </p>
       </li>

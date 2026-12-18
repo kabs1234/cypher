@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 
 import { useAuth } from '@/auth/useAuth';
+import LanguageSwitch from '@/components/LanguageSwitch.vue';
 
 const router = useRouter();
-const { user, isAuthenticated, signOut } = useAuth();
+const { t } = useI18n();
+const { user, isAuthenticated, isStaff, signOut } = useAuth();
 
 async function logOut(): Promise<void> {
   await signOut();
@@ -13,28 +16,36 @@ async function logOut(): Promise<void> {
 </script>
 
 <template>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">{{ t('nav.skip') }}</a>
   <header class="masthead">
     <RouterLink to="/" class="wordmark">Cypher</RouterLink>
-    <nav class="masthead-nav" aria-label="Main">
+    <nav class="masthead-nav" :aria-label="t('nav.main')">
       <RouterLink to="/" class="masthead-link" exact-active-class="is-current"
-        >Albums</RouterLink
+        >{{ t('nav.albums') }}</RouterLink
       >
       <RouterLink to="/terms" class="masthead-link" active-class="is-current"
-        >Terms</RouterLink
+        >{{ t('nav.terms') }}</RouterLink
       >
-      <template v-if="isAuthenticated">
+      <template v-if="isStaff">
         <RouterLink
           :to="{ name: 'import' }"
           class="masthead-link"
           active-class="is-current"
-          >Find a song</RouterLink
+          >{{ t('nav.findSong') }}</RouterLink
         >
+        <RouterLink
+          :to="{ name: 'review' }"
+          class="masthead-link"
+          active-class="is-current"
+          >{{ t('review.nav') }}</RouterLink
+        >
+      </template>
+      <template v-if="isAuthenticated">
         <RouterLink
           :to="{ name: 'collections' }"
           class="masthead-link"
           active-class="is-current"
-          >Collections</RouterLink
+          >{{ t('nav.collections') }}</RouterLink
         >
         <RouterLink
           :to="{ name: 'account' }"
@@ -43,7 +54,7 @@ async function logOut(): Promise<void> {
           >{{ user?.username }}</RouterLink
         >
         <button type="button" class="masthead-link masthead-button" @click="logOut">
-          Log out
+          {{ t('nav.logOut') }}
         </button>
       </template>
       <template v-else>
@@ -51,25 +62,23 @@ async function logOut(): Promise<void> {
           :to="{ name: 'login' }"
           class="masthead-link"
           active-class="is-current"
-          >Log in</RouterLink
+          >{{ t('nav.logIn') }}</RouterLink
         >
         <RouterLink
           :to="{ name: 'signup' }"
           class="masthead-link"
           active-class="is-current"
-          >Sign up</RouterLink
+          >{{ t('nav.signUp') }}</RouterLink
         >
       </template>
+      <LanguageSwitch />
     </nav>
   </header>
   <main id="main" class="page">
     <RouterView :key="$route.path" />
   </main>
   <footer class="colophon">
-    <p>
-      Lyrics come from LRCLIB. Explanations are written by AI; editors correct
-      them and mark them reviewed.
-    </p>
+    <p>{{ t('nav.colophon') }}</p>
   </footer>
 </template>
 
@@ -95,6 +104,7 @@ async function logOut(): Promise<void> {
 
 .masthead-nav {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-4);

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -15,9 +16,12 @@ import {
 } from '@/api/collections';
 import { useAuth } from '@/auth/useAuth';
 
-const props = defineProps<{ target: SaveTarget; label: string }>();
+export type SaveLabel = 'track' | 'term' | 'phrase';
+
+const props = defineProps<{ target: SaveTarget; label: SaveLabel }>();
 
 const route = useRoute();
+const { t } = useI18n();
 const { isAuthenticated } = useAuth();
 const isOpen = ref(false);
 const isBusy = ref(false);
@@ -27,6 +31,8 @@ const savedIn = ref<ReadonlyArray<SavedIn>>([]);
 const newName = ref('');
 
 const isSaved = computed(() => savedIn.value.length > 0);
+const newNameId = useId();
+const labelText = computed(() => t(`save.labels.${props.label}`));
 
 async function toggleOpen(): Promise<void> {
   isOpen.value = !isOpen.value;
@@ -94,7 +100,7 @@ async function run(action: () => Promise<void>): Promise<void> {
     :to="{ name: 'login', query: { next: route.fullPath } }"
     class="button button-quiet"
   >
-    Log in to save {{ label }}
+    {{ t('save.logInTo', { label: labelText }) }}
   </RouterLink>
   <div v-else class="save">
     <button
@@ -104,12 +110,12 @@ async function run(action: () => Promise<void>): Promise<void> {
       :aria-expanded="isOpen"
       @click="toggleOpen"
     >
-      {{ isSaved ? 'Saved' : 'Save' }} {{ label }}
+      {{ t(isSaved ? 'save.saved' : 'save.save', { label: labelText }) }}
     </button>
     <div v-if="isOpen" class="save-panel">
       <p v-if="error" class="save-error" role="alert">{{ error }}</p>
       <fieldset class="save-choices" :disabled="isBusy">
-        <legend class="visually-hidden">Collections</legend>
+        <legend class="visually-hidden">{{ t('save.collections') }}</legend>
         <label
           v-for="collection in collections"
           :key="collection.id"
@@ -124,18 +130,18 @@ async function run(action: () => Promise<void>): Promise<void> {
         </label>
       </fieldset>
       <form class="save-new" @submit.prevent="saveToNewCollection">
-        <label class="visually-hidden" :for="`new-collection-${label}`">
-          New collection name
+        <label class="visually-hidden" :for="newNameId">
+          {{ t('save.newName') }}
         </label>
         <input
-          :id="`new-collection-${label}`"
+          :id="newNameId"
           v-model="newName"
           type="text"
-          placeholder="New collection"
+          :placeholder="t('save.newPlaceholder')"
           maxlength="80"
         />
         <button type="submit" class="button button-quiet" :disabled="isBusy">
-          Add
+          {{ t('save.add') }}
         </button>
       </form>
     </div>

@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
+
+const { t } = useI18n();
 </script>
 
 <template>
   <section class="not-found">
-    <h1 class="not-found-title">Nothing at this address.</h1>
+    <h1 class="not-found-title">{{ t('notFound.title') }}</h1>
     <p>
-      The link may be old, or the item was deleted.
-      <RouterLink to="/">Go to albums</RouterLink>.
+      {{ t('notFound.body') }}
+      <RouterLink to="/">{{ t('notFound.back') }}</RouterLink>.
     </p>
   </section>
 </template>

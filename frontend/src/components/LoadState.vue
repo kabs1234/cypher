@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 defineProps<{ isLoading: boolean; error?: string }>();
 defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-  <p v-if="isLoading" class="load-state" role="status">Loading…</p>
+  <p v-if="isLoading" class="load-state" role="status">{{ t('common.loading') }}</p>
   <div v-else-if="error" class="load-state load-state-error" role="alert">
-    <p>Couldn't load this page: {{ error }}</p>
-    <p>Check that the backend is running, then try again.</p>
+    <p>{{ t('common.loadFailed', { error }) }}</p>
+    <p>{{ t('common.loadHint') }}</p>
     <button type="button" class="button button-quiet" @click="$emit('retry')">
-      Try again
+      {{ t('common.tryAgain') }}
     </button>
   </div>
   <slot v-else />

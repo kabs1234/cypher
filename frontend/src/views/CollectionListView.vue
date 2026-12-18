@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -19,11 +20,12 @@ import { useQueryState } from '@/composables/useQueryState';
 import { useSubmit } from '@/composables/useSubmit';
 
 const PAGE_SIZE = 20;
-const SORT_OPTIONS = [
-  { value: 'name', label: 'Name' },
-  { value: '-created_at', label: 'Newest first' },
-  { value: 'created_at', label: 'Oldest first' },
-] as const;
+const { t } = useI18n();
+const sortOptions = computed(() => [
+  { value: 'name', label: t('collections.sortName') },
+  { value: '-created_at', label: t('collections.sortNewest') },
+  { value: 'created_at', label: t('collections.sortOldest') },
+]);
 
 const query = useQueryState({ search: '', ordering: 'name', page: '1' });
 const newCollection = reactive({ name: '', description: '' });
@@ -49,7 +51,7 @@ function addCollection(): Promise<void> {
 }
 
 async function removeCollection(collection: Collection): Promise<void> {
-  if (!window.confirm(`Delete "${collection.name}" and everything saved in it?`)) {
+  if (!window.confirm(t('collections.deleteConfirm', { name: collection.name }))) {
     return;
   }
   deleteError.value = undefined;
@@ -63,7 +65,7 @@ async function removeCollection(collection: Collection): Promise<void> {
 </script>
 
 <template>
-  <h1 class="collections-title">Your collections</h1>
+  <h1 class="collections-title">{{ t('collections.title') }}</h1>
 
   <form class="new-collection" novalidate @submit.prevent="addCollection">
     <FormErrors
@@ -72,7 +74,7 @@ async function removeCollection(collection: Collection): Promise<void> {
     />
     <FormField
       id="collection-name"
-      label="New collection"
+      :label="t('collections.newCollection')"
       :errors="createForm.errors.value.name"
     >
       <input
@@ -80,12 +82,12 @@ async function removeCollection(collection: Collection): Promise<void> {
         v-model="newCollection.name"
         type="text"
         maxlength="80"
-        placeholder="For example: Kendrick deep cuts"
+        :placeholder="t('collections.newPlaceholder')"
       />
     </FormField>
     <FormField
       id="collection-description"
-      label="Description (optional)"
+      :label="t('collections.descriptionOptional')"
       :errors="createForm.errors.value.description"
     >
       <input
@@ -95,15 +97,15 @@ async function removeCollection(collection: Collection): Promise<void> {
       />
     </FormField>
     <button type="submit" class="button" :disabled="createForm.isSaving.value">
-      Create collection
+      {{ t('collections.create') }}
     </button>
   </form>
 
   <SearchSortBar
-    label="Search your collections"
+    :label="t('collections.search')"
     :search="query.state.value.search"
     :ordering="query.state.value.ordering"
-    :options="SORT_OPTIONS"
+    :options="sortOptions"
     @update:search="query.set({ search: $event })"
     @update:ordering="query.set({ ordering: $event })"
   />
@@ -111,7 +113,7 @@ async function removeCollection(collection: Collection): Promise<void> {
   <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
 
   <LoadState :is-loading="isLoading && !data" :error="error" @retry="reload">
-    <p v-if="!data?.count" class="empty">No collections match.</p>
+    <p v-if="!data?.count" class="empty">{{ t('collections.empty') }}</p>
     <ul v-else class="collection-list">
       <li
         v-for="collection in data?.results"
@@ -125,8 +127,7 @@ async function removeCollection(collection: Collection): Promise<void> {
           {{ collection.name }}
         </RouterLink>
         <p class="collection-meta">
-          {{ collection.item_count }}
-          {{ collection.item_count === 1 ? 'item' : 'items' }}
+          {{ t('collections.items', collection.item_count) }}
         </p>
         <p v-if="collection.description" class="collection-description">
           {{ collection.description }}
@@ -137,7 +138,7 @@ async function removeCollection(collection: Collection): Promise<void> {
           class="button button-danger"
           @click="removeCollection(collection)"
         >
-          Delete
+          {{ t('common.delete') }}
         </button>
       </li>
     </ul>

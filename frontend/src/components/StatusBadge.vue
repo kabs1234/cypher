@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 import type { Status } from '@/api/types';
 
 defineProps<{ status: Status }>();
+const { t } = useI18n();
 </script>
 
 <template>
   <span v-if="status === 'reviewed'" class="status status-reviewed">
-    Reviewed
+    {{ t('common.reviewed') }}
   </span>
   <span v-else class="status status-ai">
     <span class="status-swatch" aria-hidden="true"></span>
-    AI-generated
+    {{ t('common.aiGenerated') }}
   </span>
 </template>
 

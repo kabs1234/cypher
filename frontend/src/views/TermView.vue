@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -13,13 +14,13 @@ import { useAsync } from '@/composables/useAsync';
 const props = defineProps<{ id: number }>();
 
 const router = useRouter();
+const { t } = useI18n();
 const { isStaff } = useAuth();
 const deleteError = ref<string>();
 const { data, error, isLoading, reload } = useAsync(() => terms.get(props.id));
 
 async function deleteTerm(name: string): Promise<void> {
-  const message = `Delete ${name}? Every annotation that uses it, on every track, is deleted too.`;
-  if (!window.confirm(message)) {
+  if (!window.confirm(t('term.deleteConfirm', { name }))) {
     return;
   }
   deleteError.value = undefined;
@@ -34,7 +35,7 @@ async function deleteTerm(name: string): Promise<void> {
 
 <template>
   <p class="breadcrumb">
-    <RouterLink :to="{ name: 'terms' }">Terms</RouterLink>
+    <RouterLink :to="{ name: 'terms' }">{{ t('nav.terms') }}</RouterLink>
   </p>
   <LoadState :is-loading="isLoading" :error="error" @retry="reload">
     <div v-if="data" class="term-page">
@@ -47,14 +48,14 @@ async function deleteTerm(name: string): Promise<void> {
           :to="{ name: 'term-edit', params: { id: data.id } }"
           class="button"
         >
-          Edit term
+          {{ t('term.edit') }}
         </RouterLink>
         <button
           type="button"
           class="button button-danger"
           @click="deleteTerm(data.name)"
         >
-          Delete term
+          {{ t('term.deleteButton') }}
         </button>
       </div>
       <p v-if="deleteError" class="delete-error" role="alert">

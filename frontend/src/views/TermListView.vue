@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { terms } from '@/api/resources';
@@ -11,20 +12,15 @@ import StatusBadge from '@/components/StatusBadge.vue';
 import TypeTag from '@/components/TypeTag.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useQueryState } from '@/composables/useQueryState';
-import { TERM_TYPE_LABELS } from '@/format';
 
 const ALL = '';
 const PAGE_SIZE = 20;
-const SORT_OPTIONS = [
-  { value: 'name', label: 'Name A–Z' },
-  { value: '-name', label: 'Name Z–A' },
-  { value: '-created_at', label: 'Newest first' },
-] as const;
-
-const STATUS_FILTER_LABELS: Readonly<Record<Status, string>> = {
-  ai_generated: 'AI-generated',
-  reviewed: 'Reviewed',
-};
+const { t } = useI18n();
+const sortOptions = computed(() => [
+  { value: 'name', label: t('terms.sortNameAsc') },
+  { value: '-name', label: t('terms.sortNameDesc') },
+  { value: '-created_at', label: t('terms.sortNewest') },
+]);
 
 const query = useQueryState({
   type: ALL,
@@ -66,24 +62,24 @@ function readChoice<TChoice extends string>(
 
 <template>
   <header class="terms-header">
-    <h1 class="terms-title">Terms</h1>
+    <h1 class="terms-title">{{ t('terms.title') }}</h1>
   </header>
 
   <SearchSortBar
-    label="Search terms and explanations"
+    :label="t('terms.search')"
     :search="query.state.value.search"
     :ordering="query.state.value.ordering"
-    :options="SORT_OPTIONS"
+    :options="sortOptions"
     @update:search="query.set({ search: $event })"
     @update:ordering="query.set({ ordering: $event })"
   />
 
   <div class="filters">
     <fieldset class="filter">
-      <legend class="filter-legend">Type</legend>
+      <legend class="filter-legend">{{ t('terms.type') }}</legend>
       <label class="chip">
         <input v-model="typeFilter" type="radio" name="type" :value="ALL" />
-        All types
+        {{ t('terms.allTypes') }}
       </label>
       <label
         v-for="type in TERM_TYPES"
@@ -92,15 +88,15 @@ function readChoice<TChoice extends string>(
         :style="{ '--chip-color': `var(--type-${type})` }"
       >
         <input v-model="typeFilter" type="radio" name="type" :value="type" />
-        {{ TERM_TYPE_LABELS[type] }}
+        {{ t(`termType.${type}`) }}
       </label>
     </fieldset>
 
     <fieldset class="filter">
-      <legend class="filter-legend">Status</legend>
+      <legend class="filter-legend">{{ t('terms.status') }}</legend>
       <label class="chip">
         <input v-model="statusFilter" type="radio" name="status" :value="ALL" />
-        Any status
+        {{ t('terms.anyStatus') }}
       </label>
       <label v-for="status in STATUSES" :key="status" class="chip">
         <input
@@ -109,17 +105,17 @@ function readChoice<TChoice extends string>(
           name="status"
           :value="status"
         />
-        {{ STATUS_FILTER_LABELS[status] }}
+        {{ t(`status.${status}`) }}
       </label>
     </fieldset>
   </div>
 
   <LoadState :is-loading="isLoading && !data" :error="error" @retry="reload">
     <p class="result-count" role="status">
-      {{ data?.count ?? 0 }} {{ data?.count === 1 ? 'term' : 'terms' }}
+      {{ t('terms.count', data?.count ?? 0) }}
     </p>
     <p v-if="!data?.count" class="empty">
-      No terms match. Try another search, type or status.
+      {{ t('terms.empty') }}
     </p>
     <ul v-else class="term-list" :class="{ 'is-refreshing': isLoading }">
       <li v-for="term in data?.results" :key="term.id" class="term-row">
@@ -133,7 +129,9 @@ function readChoice<TChoice extends string>(
           <TypeTag :type="term.type" />
           <StatusBadge :status="term.status" />
         </div>
-        <p class="term-row-explanation">{{ term.explanation }}</p>
+        <p class="term-row-explanation" :lang="term.explanation_ru ? 'ru' : 'en'">
+          {{ term.explanation_ru || term.explanation }}
+        </p>
       </li>
     </ul>
     <Pager

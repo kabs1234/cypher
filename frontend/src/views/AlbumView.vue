@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { albums, tracks } from '@/api/resources';
@@ -9,7 +10,7 @@ import StatusBadge from '@/components/StatusBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import {
   formatDuration,
-  formatTrackAnnotations,
+  formatTrackReading,
   splitParagraphs,
 } from '@/format';
 
@@ -20,6 +21,7 @@ const LEAD_PATTERN = /^([A-Z][A-Za-z ]{2,24}):\s+(.*)$/s;
 const props = defineProps<{ id: number }>();
 
 const { isStaff } = useAuth();
+const { t } = useI18n();
 
 const page = useAsync(async () => {
   const [album, albumTracks] = await Promise.all([
@@ -48,7 +50,7 @@ function splitLead(paragraph: string): Paragraph {
     <template v-if="page.data.value">
       <header class="album-header">
         <p class="album-byline">
-          <RouterLink to="/">Albums</RouterLink>
+          <RouterLink to="/">{{ t('nav.albums') }}</RouterLink>
           <span aria-hidden="true"> / </span>
           <RouterLink
             :to="{ name: 'artist', params: { id: page.data.value.album.artist } }"
@@ -63,7 +65,7 @@ function splitLead(paragraph: string): Paragraph {
             :to="{ name: 'album-edit', params: { id: page.data.value.album.id } }"
             class="button button-quiet"
           >
-            Edit album
+            {{ t('album.edit') }}
           </RouterLink>
         </div>
       </header>
@@ -71,7 +73,7 @@ function splitLead(paragraph: string): Paragraph {
       <div class="album-layout">
         <section class="briefing" aria-labelledby="briefing-title">
           <div class="briefing-head">
-            <h2 id="briefing-title" class="section-title">Before you listen</h2>
+            <h2 id="briefing-title" class="section-title">{{ t('album.beforeYouListen') }}</h2>
             <StatusBadge :status="page.data.value.album.overview_status" />
           </div>
           <div v-if="paragraphs.length" class="reading">
@@ -82,11 +84,11 @@ function splitLead(paragraph: string): Paragraph {
               {{ paragraph.body }}
             </p>
           </div>
-          <p v-else class="empty">This album has no briefing yet.</p>
+          <p v-else class="empty">{{ t('album.noBriefing') }}</p>
         </section>
 
         <section class="tracklist" aria-labelledby="tracklist-title">
-          <h2 id="tracklist-title" class="section-title">Tracks</h2>
+          <h2 id="tracklist-title" class="section-title">{{ t('album.tracks') }}</h2>
           <ol class="tracks">
             <li v-for="track in page.data.value.albumTracks" :key="track.id">
               <RouterLink
@@ -99,7 +101,7 @@ function splitLead(paragraph: string): Paragraph {
                   {{ formatDuration(track.duration_seconds) }}
                 </span>
                 <span class="track-count">
-                  {{ formatTrackAnnotations(track) }}
+                  {{ formatTrackReading(track) }}
                 </span>
               </RouterLink>
             </li>

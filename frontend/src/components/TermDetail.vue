@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
-import { references } from '@/api/resources';
+import { phrases } from '@/api/resources';
 import type { Term } from '@/api/types';
 import StatusBadge from '@/components/StatusBadge.vue';
 import TypeTag from '@/components/TypeTag.vue';
 import { useAsync } from '@/composables/useAsync';
-import { formatSourceLabel, splitSources } from '@/format';
+import { formatDuration, formatSourceLabel, splitSources } from '@/format';
 
 const props = defineProps<{
   term: Term;
   headingLevel?: 'h1' | 'h2' | 'h3';
 }>();
 
-const appearances = useAsync(() => references.listAll({ term: props.term.id }));
+const { t } = useI18n();
+const appearances = useAsync(() => phrases.listAll({ term: props.term.id }));
 const sources = computed(() => splitSources(props.term.sources));
 </script>
 
@@ -30,22 +32,22 @@ const sources = computed(() => splitSources(props.term.sources));
       </div>
     </header>
 
-    <div class="reading">
-      <p>{{ term.explanation }}</p>
+    <div class="reading" :lang="term.explanation_ru ? 'ru' : 'en'">
+      <p>{{ term.explanation_ru || term.explanation }}</p>
     </div>
 
-    <details v-if="term.explanation_ru" class="term-ru">
-      <summary>Read in Russian</summary>
-      <p class="reading" lang="ru">{{ term.explanation_ru }}</p>
+    <details v-if="term.explanation_ru && term.explanation" class="term-ru">
+      <summary>{{ t('term.readInEnglish') }}</summary>
+      <p class="reading" lang="en">{{ term.explanation }}</p>
     </details>
 
     <section v-if="term.notes" class="term-section">
-      <h3 class="term-section-title">Editor's notes</h3>
+      <h3 class="term-section-title">{{ t('term.editorNotes') }}</h3>
       <p class="term-notes">{{ term.notes }}</p>
     </section>
 
     <section class="term-section">
-      <h3 class="term-section-title">Sources</h3>
+      <h3 class="term-section-title">{{ t('term.sources') }}</h3>
       <ul class="term-sources">
         <li v-for="source in sources" :key="source">
           <a :href="source" target="_blank" rel="noopener noreferrer">
@@ -56,17 +58,17 @@ const sources = computed(() => splitSources(props.term.sources));
     </section>
 
     <section v-if="appearances.data.value?.length" class="term-section">
-      <h3 class="term-section-title">Where it comes up</h3>
+      <h3 class="term-section-title">{{ t('term.comesUp') }}</h3>
       <ul class="term-appearances">
-        <li v-for="reference in appearances.data.value" :key="reference.id">
+        <li v-for="phrase in appearances.data.value" :key="phrase.id">
           <RouterLink
             :to="{
               name: 'track',
-              params: { id: reference.track },
-              query: { at: reference.timestamp_seconds },
+              params: { id: phrase.track },
+              query: { line: phrase.line_index },
             }"
           >
-            {{ reference.track_title }} at {{ reference.timestamp }}
+            {{ t('term.appearance', { track: phrase.track_title, time: formatDuration(phrase.seconds) }) }}
           </RouterLink>
         </li>
       </ul>

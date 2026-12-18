@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { albums, artists } from '@/api/resources';
@@ -9,6 +10,7 @@ import { useAsync } from '@/composables/useAsync';
 import { splitParagraphs } from '@/format';
 
 const props = defineProps<{ id: number }>();
+const { t } = useI18n();
 
 const page = useAsync(async () => {
   const [artist, artistAlbums] = await Promise.all([
@@ -27,10 +29,15 @@ const bioParagraphs = computed(() =>
 );
 
 function describeArtist(artist: Artist): string {
-  const from = artist.city_region ? `From ${artist.city_region}` : '';
-  const since = artist.active_since ? `active since ${artist.active_since}` : '';
-  const sentence = [from, since].filter(Boolean).join(', ');
-  return sentence ? `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.` : '';
+  const place = artist.city_region;
+  const year = artist.active_since;
+  if (place && year) {
+    return `${t('artist.fromSince', { place, year })}.`;
+  }
+  if (place) {
+    return `${t('artist.from', { place })}.`;
+  }
+  return year ? `${t('artist.since', { year })}.` : '';
 }
 </script>
 
@@ -47,12 +54,12 @@ function describeArtist(artist: Artist): string {
       </header>
 
       <div class="artist-layout">
-        <section v-if="bioParagraphs.length" class="reading" aria-label="Biography">
+        <section v-if="bioParagraphs.length" class="reading" :aria-label="t('artist.biography')">
           <p v-for="paragraph in bioParagraphs" :key="paragraph">{{ paragraph }}</p>
         </section>
 
         <section class="discography" aria-labelledby="discography-title">
-          <h2 id="discography-title" class="section-title">Albums in Cypher</h2>
+          <h2 id="discography-title" class="section-title">{{ t('artist.albums') }}</h2>
           <ol class="discography-list">
             <li v-for="album in page.data.value.artistAlbums" :key="album.id">
               <RouterLink

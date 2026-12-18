@@ -1,391 +1,332 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
-import { generateAnnotations, getLyrics } from '@/api/lyrics';
-import { references, tracks } from '@/api/resources';
-import type { AnnotationStatus, Reference, Track } from '@/api/types';
+import { getLyrics, type GenerationJob } from '@/api/lyrics';
+import { lineTranslations, passages, phrases, tracks } from '@/api/resources';
+import type { AnnotationStatus, Phrase, PhraseChange, Track } from '@/api/types';
 import { useAuth } from '@/auth/useAuth';
 import LoadState from '@/components/LoadState.vue';
-import LyricSheet from '@/components/LyricSheet.vue';
+import GenerationControls from '@/components/reading/GenerationControls.vue';
+import PassagePanel from '@/components/reading/PassagePanel.vue';
+import PhrasePopup from '@/components/reading/PhrasePopup.vue';
+import ReadingSheet from '@/components/reading/ReadingSheet.vue';
 import SaveButton from '@/components/SaveButton.vue';
-import TermDetail from '@/components/TermDetail.vue';
 import TrackTimeline from '@/components/TrackTimeline.vue';
-import TypeTag from '@/components/TypeTag.vue';
 import { useAsync } from '@/composables/useAsync';
-import { formatDuration, formatReferenceCount } from '@/format';
+import { useMediaQuery } from '@/composables/useMediaQuery';
+import { useQueryState } from '@/composables/useQueryState';
+import { formatDuration } from '@/format';
+import { readGenerationNotice } from '@/reading/generation';
+import { buildSheet, findGroupKey } from '@/reading/placement';
 
 const POLL_INTERVAL_MS = 3000;
 const ACTIVE_STATUSES: ReadonlyArray<AnnotationStatus> = ['queued', 'running'];
+const SHOW_TRANSLATION_KEY = 'cypher.showTranslation';
+const INLINE_PANEL_QUERY = '(max-width: 64rem)';
 
 const props = defineProps<{ id: number }>();
 
-const route = useRoute();
-const router = useRouter();
-const { isStaff, isAuthenticated } = useAuth();
-const deleteError = ref<string>();
-const generateError = ref<string>();
-const isRequesting = ref(false);
+const { t } = useI18n();
+const { isStaff } = useAuth();
+const selection = useQueryState({ passage: '' });
+const openGroupKey = ref<string>();
+const phraseError = ref<string>();
+const pollError = ref<string>();
 const liveTrack = shallowRef<Track>();
+const showTranslation = ref(localStorage.getItem(SHOW_TRANSLATION_KEY) !== 'false');
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+const isPanelInline = useMediaQuery(INLINE_PANEL_QUERY);
 
 const lyrics = useAsync(() => getLyrics(props.id));
 
 const page = useAsync(async () => {
-  const [track, trackReferences] = await Promise.all([
+  const [track, translations, trackPhrases, trackPassages] = await Promise.all([
     tracks.get(props.id),
-    references.listAll({ track: props.id }),
+    lineTranslations.listAll({ track: props.id }),
+    phrases.listAll({ track: props.id }),
+    passages.listAll({ track: props.id }),
   ]);
   const albumTracks = await tracks.listAll({ album: track.album });
-  return {
-    track,
-    albumTracks,
-    trackReferences: sortByTime(trackReferences),
-  };
+  return { track, albumTracks, translations, phrases: trackPhrases, passages: trackPassages };
 });
 
-const annotationStatus = computed<AnnotationStatus | undefined>(
-  () =>
-    liveTrack.value?.annotation_status ??
-    page.data.value?.track.annotation_status,
-);
-
-const isGenerating = computed(() => isActiveStatus(annotationStatus.value));
-
-const canGenerate = computed(
-  () =>
-    isAuthenticated.value &&
-    (annotationStatus.value === 'none' ||
-      annotationStatus.value === 'failed' ||
-      (annotationStatus.value === 'done' && isStaff.value)),
-);
-
-const failureReason = computed(
-  () => liveTrack.value?.annotation_error ?? page.data.value?.track.annotation_error,
-);
-
+const track = computed(() => liveTrack.value ?? page.data.value?.track);
 const lyricLines = computed(() => lyrics.data.value?.lines ?? []);
+const trackPhrases = computed(() => page.data.value?.phrases ?? []);
+const trackPassages = computed(() => page.data.value?.passages ?? []);
+const translations = computed(() => page.data.value?.translations ?? []);
 
-const orderedReferences = computed(
-  () => page.data.value?.trackReferences ?? [],
+const activeStep = computed(() => readActiveStatus(track.value));
+const isGenerating = computed(() => activeStep.value !== undefined);
+const notice = computed(() => (track.value ? readGenerationNotice(track.value, isStaff.value) : undefined));
+
+const selectedPassage = computed(() =>
+  trackPassages.value.find((passage) => String(passage.id) === selection.state.value.passage),
 );
 
-const selectedReference = computed(() =>
-  findSelectedReference(orderedReferences.value, {
-    seconds: readNumberQuery('at'),
-    referenceId: readNumberQuery('ref'),
-  }),
-);
-
-const selectedTerm = computed(() => selectedReference.value?.term_detail);
-
-const unreviewedTermCount = computed(() =>
-  countUnreviewedTerms(orderedReferences.value),
-);
+const unreviewedTermCount = computed(() => {
+  const unreviewed = trackPhrases.value
+    .filter((phrase) => phrase.term_detail?.status === 'ai_generated')
+    .map((phrase) => phrase.term);
+  return new Set(unreviewed).size;
+});
 
 const longestWordLength = computed(() =>
-  Math.max(
-    1,
-    ...(page.data.value?.track.title ?? '')
-      .split(/\s+/)
-      .map((word) => word.length),
-  ),
+  Math.max(1, ...(track.value?.title ?? '').split(/\s+/).map((word) => word.length)),
 );
 
 const neighbours = computed(() => {
   const albumTracks = page.data.value?.albumTracks ?? [];
-  const index = albumTracks.findIndex((track) => track.id === props.id);
+  const index = albumTracks.findIndex((entry) => entry.id === props.id);
   return { previous: albumTracks[index - 1], next: albumTracks[index + 1] };
 });
 
-watch(annotationStatus, schedulePoll, { immediate: true });
+watch(activeStep, schedulePoll, { immediate: true });
+watch(showTranslation, (isShown) => localStorage.setItem(SHOW_TRANSLATION_KEY, String(isShown)));
+watch(
+  () => [selectedPassage.value?.id, lyricLines.value.length] as const,
+  ([passageId]) => scrollToPassage(passageId),
+);
 
 onBeforeUnmount(() => clearTimeout(pollTimer));
 
-function isActiveStatus(status: AnnotationStatus | undefined): boolean {
-  return status !== undefined && ACTIVE_STATUSES.includes(status);
+function readActiveStatus(current: Track | undefined): AnnotationStatus | undefined {
+  return [current?.translation_status, current?.breakdown_status].find(
+    (status): status is AnnotationStatus => status !== undefined && ACTIVE_STATUSES.includes(status),
+  );
 }
 
 function schedulePoll(status: AnnotationStatus | undefined): void {
   clearTimeout(pollTimer);
-  if (isActiveStatus(status)) {
+  if (status !== undefined) {
     pollTimer = setTimeout(pollTrack, POLL_INTERVAL_MS);
   }
 }
 
 async function pollTrack(): Promise<void> {
   try {
-    const track = await tracks.get(props.id);
-    liveTrack.value = track;
-    if (!isActiveStatus(track.annotation_status)) {
+    const fresh = await tracks.get(props.id);
+    liveTrack.value = fresh;
+    if (readActiveStatus(fresh) === undefined) {
+      liveTrack.value = undefined;
       await page.reload();
+    } else {
+      schedulePoll(readActiveStatus(fresh));
     }
   } catch (failure: unknown) {
-    generateError.value = getErrorMessage(failure);
+    pollError.value = getErrorMessage(failure);
   }
 }
 
-async function requestGeneration(): Promise<void> {
-  isRequesting.value = true;
-  generateError.value = undefined;
-  try {
-    await generateAnnotations(props.id);
-    liveTrack.value = await tracks.get(props.id);
-  } catch (failure: unknown) {
-    generateError.value = getErrorMessage(failure);
-  } finally {
-    isRequesting.value = false;
-  }
+async function onGenerationStarted(job: GenerationJob): Promise<void> {
+  pollError.value = undefined;
+  liveTrack.value = await tracks.get(job.track);
 }
 
-function selectMoment(seconds: number): void {
-  void router.replace({ query: { at: seconds } });
-}
-
-function selectReference(reference: Reference): void {
-  void router.replace({
-    query: { at: reference.timestamp_seconds, ref: reference.id },
-  });
-}
-
-async function deleteReference(reference: Reference): Promise<void> {
-  if (
-    !window.confirm(
-      `Delete the reference to ${reference.term_name} at ${reference.timestamp}?`,
-    )
-  ) {
+async function scrollToPassage(passageId: number | undefined): Promise<void> {
+  if (passageId === undefined) {
     return;
   }
-  deleteError.value = undefined;
+  await nextTick();
+  document
+    .querySelector(`[data-passage-start="${passageId}"]`)
+    ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function selectPassage(passageId: number): void {
+  const isSame = selectedPassage.value?.id === passageId;
+  selection.set({ passage: isSame ? '' : String(passageId) });
+}
+
+function toggleGroup(key: string): void {
+  phraseError.value = undefined;
+  openGroupKey.value = openGroupKey.value === key ? undefined : key;
+}
+
+function openPhraseFromTimeline(phrase: Phrase): void {
+  const sheet = buildSheet({
+    lines: lyricLines.value,
+    translations: translations.value,
+    phrases: trackPhrases.value,
+    passages: trackPassages.value,
+  });
+  openGroupKey.value = findGroupKey(sheet, phrase);
+}
+
+async function savePhrase(phrase: Phrase, change: PhraseChange): Promise<void> {
+  phraseError.value = undefined;
   try {
-    await references.remove(reference.id);
-    await router.replace({ query: {} });
+    await phrases.patch(phrase.id, change);
     await page.reload();
   } catch (failure: unknown) {
-    deleteError.value = getErrorMessage(failure);
+    phraseError.value = getErrorMessage(failure);
   }
 }
 
-function readNumberQuery(key: string): number | undefined {
-  const value = route.query[key];
-  return typeof value === 'string' && value !== '' ? Number(value) : undefined;
+async function removePhrase(phrase: Phrase): Promise<void> {
+  phraseError.value = undefined;
+  try {
+    await phrases.remove(phrase.id);
+    openGroupKey.value = undefined;
+    await page.reload();
+  } catch (failure: unknown) {
+    phraseError.value = getErrorMessage(failure);
+  }
 }
 
-function sortByTime(list: ReadonlyArray<Reference>): ReadonlyArray<Reference> {
-  return [...list].sort(
-    (first, second) => first.timestamp_seconds - second.timestamp_seconds,
-  );
+async function onPassageChanged(): Promise<void> {
+  await page.reload();
 }
 
-function findSelectedReference(
-  list: ReadonlyArray<Reference>,
-  selection: { readonly seconds?: number; readonly referenceId?: number },
-): Reference | undefined {
-  const byId = list.find((reference) => reference.id === selection.referenceId);
-  const bySeconds = list.find(
-    (reference) => reference.timestamp_seconds === selection.seconds,
-  );
-  return byId ?? bySeconds ?? list[0];
-}
-
-function countUnreviewedTerms(list: ReadonlyArray<Reference>): number {
-  const unreviewed = list
-    .filter((reference) => reference.term_detail.status === 'ai_generated')
-    .map((reference) => reference.term);
-  return new Set(unreviewed).size;
-}
-
-function isSameMoment(reference: Reference): boolean {
-  return (
-    reference.timestamp_seconds === selectedReference.value?.timestamp_seconds
-  );
+async function onPassageRemoved(): Promise<void> {
+  selection.set({ passage: '' });
+  await page.reload();
 }
 </script>
 
 <template>
-  <LoadState
-    :is-loading="page.isLoading.value"
-    :error="page.error.value"
-    @retry="page.reload"
-  >
-    <template v-if="page.data.value">
+  <LoadState :is-loading="page.isLoading.value" :error="page.error.value" @retry="page.reload">
+    <template v-if="page.data.value && track">
       <header class="track-header">
         <p class="track-byline">
-          <RouterLink
-            :to="{ name: 'album', params: { id: page.data.value.track.album } }"
-          >
-            {{ page.data.value.track.album_title }}
+          <RouterLink :to="{ name: 'album', params: { id: track.album } }">
+            {{ track.album_title }}
           </RouterLink>
           <span aria-hidden="true"> / </span>
-          <template v-if="page.data.value.track.track_number !== null">
-            Track {{ page.data.value.track.track_number }} of
-            {{ page.data.value.albumTracks.length }}
+          <template v-if="track.track_number !== null">
+            {{ t('track.position', { number: track.track_number, count: page.data.value.albumTracks.length }) }}
           </template>
-          <RouterLink
-            v-else
-            :to="{ name: 'artist', params: { id: page.data.value.track.artist } }"
-            >{{ page.data.value.track.artist_name }}</RouterLink
-          >
+          <RouterLink v-else :to="{ name: 'artist', params: { id: track.artist } }">
+            {{ track.artist_name }}
+          </RouterLink>
         </p>
-        <h1
-          class="track-title"
-          :style="{ '--longest-word': longestWordLength }"
-        >
-          {{ page.data.value.track.title }}
+        <h1 class="track-title" :style="{ '--longest-word': longestWordLength }">
+          {{ track.title }}
         </h1>
         <div class="track-save">
-          <SaveButton :target="{ track: page.data.value.track.id }" label="track" />
+          <SaveButton :target="{ track: track.id }" label="track" />
         </div>
         <p class="track-facts">
-          {{ formatDuration(page.data.value.track.duration_seconds) }} long,
-          {{ formatReferenceCount(orderedReferences.length).toLowerCase() }}
+          {{ t('track.facts', { duration: formatDuration(track.duration_seconds) }) }},
+          {{ t('trackStatus.passages', trackPassages.length).toLowerCase() }}
         </p>
       </header>
 
       <p class="caution" role="note">
         <span class="caution-stripe" aria-hidden="true"></span>
         <span>
-          Explanations are written by AI and can be wrong.
-          <template v-if="unreviewedTermCount">
-            {{ unreviewedTermCount }} of the terms on this track are
-            AI-generated and not yet reviewed.
-          </template>
+          {{ t('track.caution') }}
+          <template v-if="unreviewedTermCount">{{ t('track.unreviewed', unreviewedTermCount) }}</template>
         </span>
       </p>
 
-      <section class="generation" aria-live="polite">
-        <p v-if="isGenerating" class="generation-status">
-          Generating annotations… this usually takes about a minute.
+      <section v-if="isStaff || notice" class="generation" aria-live="polite">
+        <p
+          v-if="notice"
+          :class="notice.key === 'generation.failed' || notice.key === 'generation.failedPlain' ? 'generation-error' : 'generation-status'"
+        >
+          <template v-if="notice.key === 'generation.running'">
+            {{ t(notice.key, { step: t(notice.stepKey) }) }}
+          </template>
+          <template v-else-if="notice.key === 'generation.failed'">{{ t(notice.key, notice.params) }}</template>
+          <template v-else>{{ t(notice.key) }}</template>
         </p>
-        <template v-else>
-          <p v-if="annotationStatus === 'failed'" class="generation-error">
-            Generating failed{{ failureReason ? `: ${failureReason}` : '.' }}
-          </p>
-          <button
-            v-if="canGenerate"
-            type="button"
-            class="button"
-            :disabled="isRequesting"
-            @click="requestGeneration"
-          >
-            {{ annotationStatus === 'done' ? 'Regenerate annotations' : 'Generate annotations' }}
-          </button>
-          <RouterLink
-            v-else-if="!isAuthenticated && annotationStatus !== 'done'"
-            :to="{ name: 'login', query: { next: route.fullPath } }"
-            class="button button-quiet"
-          >
-            Log in to generate annotations
-          </RouterLink>
-        </template>
-        <p v-if="generateError" class="generation-error" role="alert">
-          {{ generateError }}
-        </p>
-      </section>
-
-      <section class="timeline-section" aria-label="Timeline">
-        <TrackTimeline
-          v-if="orderedReferences.length"
-          :duration-seconds="page.data.value.track.duration_seconds"
-          :references="orderedReferences"
-          :selected-seconds="selectedReference?.timestamp_seconds"
-          @select="selectMoment"
+        <GenerationControls
+          v-if="isStaff && !isGenerating"
+          :track="track"
+          :has-translation="translations.length > 0"
+          @started="onGenerationStarted"
         />
-        <p v-else class="empty">
-          Nothing on this track is explained yet.
-        </p>
+        <p v-if="pollError" class="generation-error" role="alert">{{ pollError }}</p>
       </section>
 
-      <div class="track-layout">
-        <section class="moments" aria-labelledby="moments-title">
-          <div class="moments-head">
-            <h2 id="moments-title" class="section-title">
-              {{ lyricLines.length ? 'Lyrics' : 'References' }}
-            </h2>
+      <section class="timeline-section" :aria-label="t('track.timeline')">
+        <TrackTimeline
+          v-if="trackPassages.length || trackPhrases.length"
+          :duration-seconds="track.duration_seconds"
+          :phrases="trackPhrases"
+          :passages="trackPassages"
+          :selected-passage-id="selectedPassage?.id"
+          @select-phrase="openPhraseFromTimeline"
+          @select-passage="selectPassage"
+        />
+        <p v-else class="empty">{{ t('track.nothingYet') }}</p>
+      </section>
+
+      <div class="track-layout" :class="{ 'has-panel': selectedPassage && !isPanelInline }">
+        <section class="reading" aria-labelledby="reading-title">
+          <div class="reading-head">
+            <h2 id="reading-title" class="section-title">{{ t('reading.lyrics') }}</h2>
+            <label v-if="translations.length" class="translation-toggle">
+              <input v-model="showTranslation" type="checkbox" />
+              {{ t('reading.showTranslation') }}
+            </label>
           </div>
 
-          <p v-if="lyrics.isLoading.value" class="empty">Loading lyrics…</p>
-          <p v-else-if="lyrics.data.value?.is_instrumental" class="empty">
-            This track is instrumental.
-          </p>
+          <p v-if="lyrics.isLoading.value" class="empty">{{ t('reading.loadingLyrics') }}</p>
+          <p v-else-if="lyrics.data.value?.is_instrumental" class="empty">{{ t('reading.instrumental') }}</p>
           <p v-else-if="lyrics.error.value" class="empty">
-            Lyrics unavailable: {{ lyrics.error.value }}
+            {{ t('reading.lyricsUnavailable', { error: lyrics.error.value }) }}
           </p>
 
-          <LyricSheet
+          <ReadingSheet
             v-if="lyricLines.length"
             :lines="lyricLines"
-            :references="orderedReferences"
-            :selected-reference-id="selectedReference?.id"
-            @select="selectReference"
-          />
-          <ol v-else class="moment-list">
-            <li v-for="reference in orderedReferences" :key="reference.id">
-              <button
-                type="button"
-                class="moment-row"
-                :class="{ 'is-same-moment': isSameMoment(reference) }"
-                :aria-pressed="reference.id === selectedReference?.id"
-                @click="selectReference(reference)"
-              >
-                <span class="moment-row-time">{{ reference.timestamp }}</span>
-                <span class="moment-row-term">
-                  {{ reference.term_name }}
-                  <TypeTag :type="reference.term_type" />
-                </span>
-                <span class="moment-row-note">{{
-                  reference.context_note
-                }}</span>
-              </button>
-            </li>
-          </ol>
+            :translations="translations"
+            :phrases="trackPhrases"
+            :passages="trackPassages"
+            :show-translation="showTranslation"
+            :open-group-key="openGroupKey"
+            :selected-passage-id="selectedPassage?.id"
+            @toggle-group="toggleGroup"
+            @select-passage="selectPassage"
+          >
+            <template #phrases="{ group }">
+              <PhrasePopup
+                :phrases="group.phrases"
+                :can-edit="isStaff"
+                :error="phraseError"
+                @save="savePhrase"
+                @remove="removePhrase"
+                @close="openGroupKey = undefined"
+              />
+            </template>
+            <template v-if="selectedPassage && isPanelInline" #passage>
+              <PassagePanel
+                :key="selectedPassage.id"
+                :passage="selectedPassage"
+                :line-count="lyricLines.length"
+                @changed="onPassageChanged"
+                @removed="onPassageRemoved"
+                @close="selection.set({ passage: '' })"
+              />
+            </template>
+          </ReadingSheet>
         </section>
 
-        <aside
-          v-if="selectedReference && selectedTerm"
-          class="panel"
-          aria-label="Selected reference"
-        >
-          <div class="panel-moment">
-            <p class="panel-time">At {{ selectedReference.timestamp }}</p>
-            <p v-if="selectedReference.quote" class="panel-quote">
-              “{{ selectedReference.quote }}”
-            </p>
-            <p class="panel-note">{{ selectedReference.context_note }}</p>
-          </div>
-          <TermDetail :key="selectedTerm.id" :term="selectedTerm" />
-          <div>
-            <SaveButton :target="{ term: selectedTerm.id }" label="term" />
-          </div>
-          <div v-if="isStaff" class="panel-actions">
-            <RouterLink
-              :to="{ name: 'term-edit', params: { id: selectedTerm.id } }"
-              class="button button-quiet"
-            >
-              Edit term
-            </RouterLink>
-            <button
-              type="button"
-              class="button button-danger"
-              @click="deleteReference(selectedReference)"
-            >
-              Delete reference
-            </button>
-          </div>
-          <p v-if="deleteError" class="panel-error" role="alert">
-            {{ deleteError }}
-          </p>
+        <aside v-if="selectedPassage && !isPanelInline" class="panel">
+          <PassagePanel
+            :key="selectedPassage.id"
+            :passage="selectedPassage"
+            :line-count="lyricLines.length"
+            @changed="onPassageChanged"
+            @removed="onPassageRemoved"
+            @close="selection.set({ passage: '' })"
+          />
         </aside>
       </div>
 
-      <nav class="track-nav" aria-label="Other tracks">
+      <nav class="track-nav" :aria-label="t('track.otherTracks')">
         <RouterLink
           v-if="neighbours.previous"
           :to="{ name: 'track', params: { id: neighbours.previous.id } }"
           class="track-nav-link"
         >
-          <span class="track-nav-label">Previous track</span>
+          <span class="track-nav-label">{{ t('track.previous') }}</span>
           {{ neighbours.previous.title }}
         </RouterLink>
         <RouterLink
@@ -393,7 +334,7 @@ function isSameMoment(reference: Reference): boolean {
           :to="{ name: 'track', params: { id: neighbours.next.id } }"
           class="track-nav-link track-nav-next"
         >
-          <span class="track-nav-label">Next track</span>
+          <span class="track-nav-label">{{ t('track.next') }}</span>
           {{ neighbours.next.title }}
         </RouterLink>
       </nav>
@@ -459,31 +400,25 @@ function isSameMoment(reference: Reference): boolean {
   font-weight: 600;
 }
 
-.panel-quote {
-  font-family: var(--font-reading);
-  font-style: italic;
-  font-size: 1.125rem;
-}
-
 .timeline-section {
   padding-bottom: var(--space-4);
 }
 
 .track-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-7);
   align-items: start;
   padding-top: var(--space-5);
   border-top: 3px solid var(--ink);
 }
 
-.moments {
+.reading {
   display: grid;
   gap: var(--space-4);
 }
 
-.moments-head {
+.reading-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -496,97 +431,25 @@ function isSameMoment(reference: Reference): boolean {
   font-weight: 800;
 }
 
-.moment-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.moment-row {
-  display: grid;
-  grid-template-columns: 3.25rem 1fr;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3) var(--space-2);
-  border: 0;
-  border-left: 4px solid transparent;
-  border-bottom: 1px solid var(--rule);
-  background: none;
-  text-align: left;
+.translation-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
   cursor: pointer;
 }
 
-.moment-row:hover {
-  background: var(--surface);
-}
-
-.moment-row.is-same-moment {
-  border-left-color: var(--draft);
-}
-
-.moment-row[aria-pressed='true'] {
-  background: var(--surface);
-  border-left-color: var(--ink);
-}
-
-.moment-row-time {
-  grid-row: span 2;
-  font-weight: 800;
-  font-size: 1.125rem;
-}
-
-.moment-row-term {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3);
-  font-weight: 700;
-}
-
-.moment-row-note {
-  grid-column: 2;
-  font-family: var(--font-reading);
-  color: var(--muted);
+.translation-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ink);
 }
 
 .panel {
   position: sticky;
   top: var(--space-4);
-  display: grid;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.panel-moment {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--rule);
-}
-
-.panel-time {
-  font-weight: 800;
-  font-size: 1.125rem;
-}
-
-.panel-note {
-  font-family: var(--font-reading);
-  font-size: 1.0625rem;
-}
-
-.panel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.panel-error {
-  color: var(--danger);
-  font-weight: 600;
+  max-height: calc(100vh - var(--space-4) * 2);
+  overflow-y: auto;
 }
 
 .track-nav {
@@ -624,15 +487,9 @@ function isSameMoment(reference: Reference): boolean {
   color: var(--muted);
 }
 
-@media (max-width: 56rem) {
-  .track-layout {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-  }
-
-  .panel {
-    position: static;
-    grid-row: 1;
-  }
+.track-layout.has-panel {
+  grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr);
 }
+
+
 </style>

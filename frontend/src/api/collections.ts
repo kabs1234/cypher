@@ -1,6 +1,16 @@
 import { buildQuery, requestEmpty, requestJson } from './client';
 import type { ListQuery, Page, Term, Track } from './types';
 
+export type SavedPhrase = {
+  readonly id: number;
+  readonly track: number;
+  readonly track_title: string;
+  readonly original: string;
+  readonly translated: string;
+  readonly note: string;
+  readonly term_detail: Term | null;
+};
+
 export type Collection = {
   readonly id: number;
   readonly name: string;
@@ -20,15 +30,20 @@ export type CollectionItem = {
   readonly id: number;
   readonly track: number | null;
   readonly term: number | null;
+  readonly phrase: number | null;
   readonly added_at: string;
   readonly track_detail: Track | null;
   readonly term_detail: Term | null;
+  readonly phrase_detail: SavedPhrase | null;
 };
 
-export const ITEM_KINDS = ['track', 'term'] as const;
+export const ITEM_KINDS = ['track', 'term', 'phrase'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-export type SaveTarget = { readonly track: number } | { readonly term: number };
+export type SaveTarget =
+  | { readonly track: number }
+  | { readonly term: number }
+  | { readonly phrase: number };
 
 export type SavedIn = {
   readonly collection: number;

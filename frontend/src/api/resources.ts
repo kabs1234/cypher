@@ -10,14 +10,20 @@ import type {
   AlbumPayload,
   Artist,
   ArtistFilter,
+  LineTranslation,
+  NeedsReviewPassage,
   Page,
-  Reference,
-  ReferenceFilter,
+  Passage,
+  PassageChange,
+  Phrase,
+  PhraseChange,
+  PhraseFilter,
   Term,
   TermFilter,
   TermPayload,
   Track,
   TrackFilter,
+  TrackPartFilter,
 } from './types';
 
 const LARGEST_PAGE_SIZE = 100;
@@ -52,10 +58,34 @@ export const terms = {
   ...createUpdater<Term, TermPayload>('terms'),
   ...createRemover('terms'),
 };
-export const references = {
-  ...createReader<Reference, ReferenceFilter>('references'),
-  ...createRemover('references'),
+export const lineTranslations = {
+  ...createReader<LineTranslation, TrackPartFilter>('line-translations'),
+  ...createPatcher<LineTranslation, { readonly text: string }>('line-translations'),
+  ...createRemover('line-translations'),
 };
+export const phrases = {
+  ...createReader<Phrase, PhraseFilter>('phrases'),
+  ...createPatcher<Phrase, PhraseChange>('phrases'),
+  ...createRemover('phrases'),
+};
+export const passages = {
+  ...createReader<Passage, TrackPartFilter>('passages'),
+  ...createPatcher<Passage, PassageChange>('passages'),
+  ...createRemover('passages'),
+};
+
+export function markUnclear(passageId: number, isUnclear: boolean): Promise<void> {
+  return requestEmpty(`/passages/${passageId}/unclear/`, {
+    method: isUnclear ? 'PUT' : 'DELETE',
+  });
+}
+
+export async function listNeedsReview(): Promise<ReadonlyArray<NeedsReviewPassage>> {
+  const page = await requestJson<Page<NeedsReviewPassage>>(
+    `/passages/needs-review/${buildQuery({ page_size: LARGEST_PAGE_SIZE })}`,
+  );
+  return page.results;
+}
 
 function createReader<TItem, TFilter extends QueryParams>(
   name: string,

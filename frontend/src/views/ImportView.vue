@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
@@ -8,6 +9,7 @@ import { useQueryState } from '@/composables/useQueryState';
 import { formatDuration } from '@/format';
 
 const router = useRouter();
+const { t } = useI18n();
 const query = useQueryState({ q: '' });
 const draft = ref(query.state.value.q);
 const results = ref<ReadonlyArray<LrclibResult>>([]);
@@ -53,48 +55,45 @@ async function importResult(result: LrclibResult): Promise<void> {
 </script>
 
 <template>
-  <h1 class="import-title">Find a song</h1>
-  <p class="import-lead">
-    Search any song by title and artist. Import it to read its lyrics, then
-    generate annotations for every line that needs context.
-  </p>
+  <h1 class="import-title">{{ t('import.title') }}</h1>
+  <p class="import-lead">{{ t('import.lead') }}</p>
 
   <form class="import-search" role="search" @submit.prevent="submitSearch">
-    <label class="visually-hidden" for="import-query">Song or artist</label>
+    <label class="visually-hidden" for="import-query">{{ t('import.query') }}</label>
     <input
       id="import-query"
       v-model="draft"
       type="search"
-      placeholder="For example: alright kendrick lamar"
+      :placeholder="t('import.placeholder')"
     />
-    <button type="submit" class="button">Search</button>
+    <button type="submit" class="button">{{ t('import.search') }}</button>
   </form>
 
   <p v-if="error" class="import-error" role="alert">{{ error }}</p>
-  <p v-if="isSearching" class="empty" role="status">Searching…</p>
+  <p v-if="isSearching" class="empty" role="status">{{ t('import.searching') }}</p>
   <p v-else-if="query.state.value.q && !results.length && !error" class="empty">
-    Nothing found. Try the title and the artist together.
+    {{ t('import.nothing') }}
   </p>
 
   <table v-if="results.length" class="results">
     <thead>
       <tr>
-        <th scope="col">Song</th>
-        <th scope="col">Artist</th>
-        <th scope="col">Album</th>
-        <th scope="col" class="results-number">Length</th>
-        <th scope="col"><span class="visually-hidden">Action</span></th>
+        <th scope="col">{{ t('import.song') }}</th>
+        <th scope="col">{{ t('import.artist') }}</th>
+        <th scope="col">{{ t('import.album') }}</th>
+        <th scope="col" class="results-number">{{ t('import.length') }}</th>
+        <th scope="col"><span class="visually-hidden">{{ t('import.action') }}</span></th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="result in results" :key="result.lrclib_id">
         <th scope="row" class="results-song">
           {{ result.track }}
-          <span v-if="!result.has_synced" class="results-note">no timing</span>
+          <span v-if="!result.has_synced" class="results-note">{{ t('import.noTiming') }}</span>
         </th>
         <td>{{ result.artist }}</td>
         <td :class="{ 'results-missing': !result.album }">
-          {{ result.album || 'Single' }}
+          {{ result.album || t('import.single') }}
         </td>
         <td class="results-number">{{ formatDuration(result.duration_seconds) }}</td>
         <td class="results-action">
@@ -103,7 +102,7 @@ async function importResult(result: LrclibResult): Promise<void> {
             :to="{ name: 'track', params: { id: result.already_imported_track_id } }"
             class="button button-quiet"
           >
-            Open
+            {{ t('import.open') }}
           </RouterLink>
           <button
             v-else
@@ -112,7 +111,7 @@ async function importResult(result: LrclibResult): Promise<void> {
             :disabled="importingId !== undefined"
             @click="importResult(result)"
           >
-            {{ importingId === result.lrclib_id ? 'Importing…' : 'Import' }}
+            {{ importingId === result.lrclib_id ? t('import.importing') : t('import.importButton') }}
           </button>
         </td>
       </tr>
