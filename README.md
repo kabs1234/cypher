@@ -1,6 +1,6 @@
 # Cypher
 
-A context layer for hip-hop listeners. Cypher explains the cultural context in hip-hop lyrics (people, places, events, brands, religious references, slang) for listeners who did not grow up inside that culture.
+A context layer for hip-hop listeners. Cypher explains the cultural references in hip-hop lyrics (people, places, events, brands, religion, slang) to listeners who didn't grow up inside that culture.
 
 Open a track and read the original lyrics next to a Russian translation. Underlined phrases open a short note: what the slang means, who a name is, where a place is. A bracket in the margin marks a run of lines with a breakdown: the wordplay in it, what it means, and what is between the lines. All of this content is in Russian; the interface itself switches between English and Russian.
 
@@ -180,7 +180,7 @@ Search, filters, sort order, page and the open breakdown on a track (`?passage=`
 | `src/api/` | All HTTP code: `client.ts` (fetch wrapper, token header, error shape), `resources.ts`, `auth.ts`, `collections.ts`, `lyrics.ts`, `types.ts` |
 | `src/auth/` | `useAuth` (session state, token in `localStorage`), safe `next` redirects |
 | `src/composables/` | `useAsync`, `useSubmit` (form state), `useQueryState` (URL query as state), `useElementWidth`, `useMediaQuery` |
-| `src/reading/` | `grouping.ts` (merging overlapping phrases), `placement.ts` (finding phrases and passages in the lyrics even after LRCLIB shifts lines), with Vitest tests |
+| `src/reading/` | `grouping.ts` (merging overlapping phrases), `placement.ts` (finding phrases and passages in the lyrics even after LRCLIB shifts lines), `focus.ts` (the line a breakdown's text quotes), `generation.ts` (the generation notice and when to confirm), with Vitest tests |
 | `src/i18n/` | vue-i18n setup and the English and Russian messages |
 | `src/components/` | `reading/` (`ReadingSheet`, `PhrasePopup`, `PassagePanel`, `GenerationControls`), `TrackTimeline`, `TermDetail`, `SaveButton`, `LanguageSwitch`, `SearchSortBar`, `Pager`, form parts |
 | `src/views/` | One component per route |
@@ -199,7 +199,7 @@ npm run build      # type-check with vue-tsc, then build to dist/
 
 - A Cypher button in the playbar is active when the current track has explained phrases or wordplay.
 - When playback reaches a phrase, a card appears at the bottom right with the phrase, its Russian translation and note, and the glossary term if there is one.
-- When playback reaches a passage with wordplay, the card shows the wordplay and a link that opens the full breakdown on the site.
+- When playback reaches a passage with wordplay, the card shows the wordplay and a link that opens the full breakdown on the site. It appears at the line the wordplay quotes, or at the passage's first line if it quotes none.
 - The button opens a panel with every phrase and wordplay on the track.
 
 A Spotify track is matched to a Cypher track by artist name, album title and track number. The extension reads the API through nginx at `http://localhost:8080/api/`, which answers `/api/` with `Access-Control-Allow-Origin` for Spotify's origin only.
