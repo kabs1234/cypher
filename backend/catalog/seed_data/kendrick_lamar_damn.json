@@ -12,177 +12,1104 @@
     "overview": "DAMN. is Kendrick Lamar's fourth studio album, released on April 14, 2017 by Top Dawg Entertainment, Aftermath Entertainment and Interscope Records. It has 14 tracks, and every title is a single word in capital letters ending with a period (BLOOD., DNA., PRIDE., HUMBLE., FEAR. and so on). Many titles come in pairs of opposite or related ideas, such as PRIDE. and HUMBLE. or LUST. and LOVE.\n\nThemes: faith and God, fear, temptation, pride and humility, loyalty, and Black identity in America. Religion is central: Lamar's cousin Carl Duckworth, a member of the Black Hebrew Israelites, appears in voicemails that cite the Book of Deuteronomy and its warnings about punishment for disobeying God. Media criticism is another thread: clips of Fox News commentators attacking his 2015 BET Awards performance of \"Alright\" are sampled on BLOOD. and DNA., and he answers Geraldo Rivera directly on YAH.\n\nStructure: the album opens with BLOOD., a short spoken story, and closes with DUCKWORTH., a true story about how Top Dawg Entertainment founder Anthony Tiffith once decided not to rob the KFC where Lamar's father worked. Lamar said the album also works in reverse order and that this was planned in the studio; in December 2017 a Collector's Edition was released with the same songs in reversed order.\n\nBefore listening: know that Compton is Lamar's hometown, that Top Dawg Entertainment is his label, and that the album reacts to the national debate around his previous album, To Pimp a Butterfly, and its song \"Alright\". DAMN. won the 2018 Pulitzer Prize for Music, the first winner from outside classical music and jazz, and the Grammy Award for Best Rap Album."
   },
   "tracks": [
-    {"track_number": 1, "title": "BLOOD.", "duration_seconds": 118, "lrclib_id": 564952},
-    {"track_number": 2, "title": "DNA.", "duration_seconds": 185, "lrclib_id": 567910},
-    {"track_number": 3, "title": "YAH.", "duration_seconds": 160, "lrclib_id": 586122},
-    {"track_number": 4, "title": "ELEMENT.", "duration_seconds": 208, "lrclib_id": 569129},
-    {"track_number": 5, "title": "FEEL.", "duration_seconds": 214, "lrclib_id": 569783},
-    {"track_number": 6, "title": "LOYALTY. (feat. Rihanna)", "duration_seconds": 227, "lrclib_id": 972352},
-    {"track_number": 7, "title": "PRIDE.", "duration_seconds": 275, "lrclib_id": 577604},
-    {"track_number": 8, "title": "HUMBLE.", "duration_seconds": 177, "lrclib_id": 571579},
-    {"track_number": 9, "title": "LUST.", "duration_seconds": 307, "lrclib_id": 573895},
-    {"track_number": 10, "title": "LOVE. (feat. Zacari)", "duration_seconds": 213, "lrclib_id": 1017555},
-    {"track_number": 11, "title": "XXX. (feat. U2)", "duration_seconds": 254, "lrclib_id": 972581},
-    {"track_number": 12, "title": "FEAR.", "duration_seconds": 460, "lrclib_id": 569779},
-    {"track_number": 13, "title": "GOD.", "duration_seconds": 248, "lrclib_id": 570767},
-    {"track_number": 14, "title": "DUCKWORTH.", "duration_seconds": 248, "lrclib_id": 567924}
+    {
+      "track_number": 1,
+      "title": "BLOOD.",
+      "duration_seconds": 118,
+      "lrclib_id": 564952
+    },
+    {
+      "track_number": 2,
+      "title": "DNA.",
+      "duration_seconds": 185,
+      "lrclib_id": 567910
+    },
+    {
+      "track_number": 3,
+      "title": "YAH.",
+      "duration_seconds": 160,
+      "lrclib_id": 586122
+    },
+    {
+      "track_number": 4,
+      "title": "ELEMENT.",
+      "duration_seconds": 208,
+      "lrclib_id": 569129
+    },
+    {
+      "track_number": 5,
+      "title": "FEEL.",
+      "duration_seconds": 214,
+      "lrclib_id": 569783
+    },
+    {
+      "track_number": 6,
+      "title": "LOYALTY. (feat. Rihanna)",
+      "duration_seconds": 227,
+      "lrclib_id": 972352
+    },
+    {
+      "track_number": 7,
+      "title": "PRIDE.",
+      "duration_seconds": 275,
+      "lrclib_id": 577604
+    },
+    {
+      "track_number": 8,
+      "title": "HUMBLE.",
+      "duration_seconds": 177,
+      "lrclib_id": 571579
+    },
+    {
+      "track_number": 9,
+      "title": "LUST.",
+      "duration_seconds": 307,
+      "lrclib_id": 573895
+    },
+    {
+      "track_number": 10,
+      "title": "LOVE. (feat. Zacari)",
+      "duration_seconds": 213,
+      "lrclib_id": 1017555
+    },
+    {
+      "track_number": 11,
+      "title": "XXX. (feat. U2)",
+      "duration_seconds": 254,
+      "lrclib_id": 972581
+    },
+    {
+      "track_number": 12,
+      "title": "FEAR.",
+      "duration_seconds": 460,
+      "lrclib_id": 569779
+    },
+    {
+      "track_number": 13,
+      "title": "GOD.",
+      "duration_seconds": 248,
+      "lrclib_id": 570767
+    },
+    {
+      "track_number": 14,
+      "title": "DUCKWORTH.",
+      "duration_seconds": 248,
+      "lrclib_id": 567924
+    }
   ],
   "terms": [
-    {
-      "name": "Compton",
-      "type": "place",
-      "explanation": "A city in Los Angeles County, California, and Kendrick Lamar's hometown. In the 1980s and 1990s it became known for gang violence and for West Coast hip-hop, and Lamar often describes growing up there.",
-      "sources": ["https://en.wikipedia.org/wiki/Compton,_California", "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"],
-      "notes": ""
-    },
-    {
-      "name": "Top Dawg Entertainment",
-      "type": "brand",
-      "explanation": "An independent record label from Los Angeles, often shortened to TDE, founded by Anthony \"Top Dawg\" Tiffith. Kendrick Lamar was signed to TDE, and DAMN. was released by TDE together with Aftermath and Interscope.",
-      "sources": ["https://en.wikipedia.org/wiki/Top_Dawg_Entertainment", "https://en.wikipedia.org/wiki/Duckworth_(song)"],
-      "notes": ""
-    },
-    {
-      "name": "Anthony \"Top Dawg\" Tiffith",
-      "type": "person",
-      "explanation": "Founder and head of Top Dawg Entertainment and executive producer of DAMN. DUCKWORTH. tells how, years before signing Lamar, he planned to rob the KFC where Lamar's father worked, but decided not to.",
-      "sources": ["https://en.wikipedia.org/wiki/Duckworth_(song)", "https://en.wikipedia.org/wiki/Top_Dawg_Entertainment"],
-      "notes": ""
-    },
-    {
-      "name": "Kenny \"Ducky\" Duckworth",
-      "type": "person",
-      "explanation": "Kendrick Lamar's father. In the story of DUCKWORTH. he works at a KFC drive-thru and gives Anthony Tiffith free chicken and extra biscuits, which helps change Tiffith's mind about robbing the restaurant.",
-      "sources": ["https://en.wikipedia.org/wiki/Duckworth_(song)", "https://en.wikipedia.org/wiki/Kendrick_Lamar"],
-      "notes": ""
-    },
-    {
-      "name": "KFC",
-      "type": "brand",
-      "explanation": "Kentucky Fried Chicken, an American fast-food chain. The fast-food restaurant where Lamar's father worked is the setting of the true story told in DUCKWORTH.",
-      "sources": ["https://en.wikipedia.org/wiki/KFC", "https://en.wikipedia.org/wiki/Duckworth_(song)"],
-      "notes": ""
-    },
-    {
-      "name": "Fox News",
-      "type": "brand",
-      "explanation": "An American cable news channel with a conservative political position. Its commentators criticised Lamar's 2015 BET Awards performance, and DAMN. samples those TV clips on BLOOD. and DNA.",
-      "sources": ["https://en.wikipedia.org/wiki/Fox_News", "https://en.wikipedia.org/wiki/Damn_(album)"],
-      "notes": ""
-    },
-    {
-      "name": "Geraldo Rivera",
-      "type": "person",
-      "explanation": "An American TV journalist who worked for Fox News. After the 2015 BET Awards he called Lamar's performance \"disgusting\" and said hip-hop had done more damage to African Americans than racism in recent years. His comments are sampled on DNA., and Lamar responds to him by name on YAH.",
-      "sources": ["https://en.wikipedia.org/wiki/Geraldo_Rivera", "https://en.wikipedia.org/wiki/Alright_(Kendrick_Lamar_song)", "https://en.wikipedia.org/wiki/Yah_(song)"],
-      "notes": "Quoted words are Rivera's TV comment, not lyrics."
-    },
-    {
-      "name": "Eric Bolling",
-      "type": "person",
-      "explanation": "A former Fox News host. He is one of the commentators whose criticism of Lamar's 2015 BET Awards performance is sampled on BLOOD.",
-      "sources": ["https://en.wikipedia.org/wiki/Eric_Bolling", "https://en.wikipedia.org/wiki/Damn_(album)"],
-      "notes": "Album article says the Fox News clips appear on BLOOD. and DNA.; check which voices are on which track."
-    },
-    {
-      "name": "Kimberly Guilfoyle",
-      "type": "person",
-      "explanation": "A former Fox News host. She is one of the commentators whose criticism of Lamar's 2015 BET Awards performance is sampled on BLOOD.",
-      "sources": ["https://en.wikipedia.org/wiki/Kimberly_Guilfoyle", "https://en.wikipedia.org/wiki/Damn_(album)"],
-      "notes": "Album article says the Fox News clips appear on BLOOD. and DNA.; check which voices are on which track."
-    },
-    {
-      "name": "2015 BET Awards performance",
-      "type": "event",
-      "explanation": "In June 2015 Lamar opened the BET Awards by performing \"Alright\" while standing on a graffiti-covered police car in front of a large American flag. Fox News commentators criticised it, and DAMN. answers that criticism.",
-      "sources": ["https://en.wikipedia.org/wiki/Alright_(Kendrick_Lamar_song)", "https://en.wikipedia.org/wiki/BET_Awards_2015"],
-      "notes": ""
-    },
-    {
-      "name": "\"Alright\"",
-      "type": "other",
-      "explanation": "A 2015 song from Lamar's album To Pimp a Butterfly. Protesters against police brutality chanted its chorus, and it became widely seen as an anthem of the Black Lives Matter movement. It is the song he performed at the 2015 BET Awards.",
-      "sources": ["https://en.wikipedia.org/wiki/Alright_(Kendrick_Lamar_song)"],
-      "notes": ""
-    },
-    {
-      "name": "Black Lives Matter",
-      "type": "event",
-      "explanation": "A social movement against police violence and racism towards Black people, which grew in the United States from 2013. Lamar's song \"Alright\" became connected to its protests, which is part of why the Fox News criticism was controversial.",
-      "sources": ["https://en.wikipedia.org/wiki/Black_Lives_Matter", "https://en.wikipedia.org/wiki/Alright_(Kendrick_Lamar_song)"],
-      "notes": ""
-    },
     {
       "name": "Black Hebrew Israelites",
       "type": "religion",
       "explanation": "A religious movement whose members believe that African Americans are descendants of the ancient Israelites of the Bible. Lamar's cousin Carl Duckworth belongs to it. On YAH. Lamar identifies as an Israelite, and the voicemails on FEAR. explain these beliefs.",
-      "sources": ["https://en.wikipedia.org/wiki/Black_Hebrew_Israelites", "https://en.wikipedia.org/wiki/Yah_(song)", "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"],
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Black_Hebrew_Israelites",
+        "https://en.wikipedia.org/wiki/Yah_(song)",
+        "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"
+      ],
       "notes": "Lamar's own position on these beliefs is not clearly stated; YAH. expresses some sympathy."
     },
     {
       "name": "Book of Deuteronomy",
       "type": "religion",
       "explanation": "The fifth book of the Torah and of the Christian Old Testament. Chapter 28 lists blessings for obeying God and curses for disobeying. Carl Duckworth reads from it in his voicemail on FEAR.",
-      "sources": ["https://en.wikipedia.org/wiki/Book_of_Deuteronomy", "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"],
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Book_of_Deuteronomy",
+        "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"
+      ],
       "notes": "Fear article cites Deuteronomy 28:28."
-    },
-    {
-      "name": "Yahweh",
-      "type": "religion",
-      "explanation": "A name of God in the Hebrew Bible, written YHWH in Hebrew. The title of the track YAH. refers to it.",
-      "sources": ["https://en.wikipedia.org/wiki/Yahweh", "https://en.wikipedia.org/wiki/Yah_(song)"],
-      "notes": ""
     },
     {
       "name": "Carl Duckworth",
       "type": "person",
       "explanation": "Kendrick Lamar's cousin, a member of a Black Hebrew Israelite group, later known as Karni Israel Duckworth. He taught Lamar about Deuteronomy, is mentioned on YAH., and his voicemails open and close FEAR.",
-      "sources": ["https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)", "https://en.wikipedia.org/wiki/Yah_(song)"],
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)",
+        "https://en.wikipedia.org/wiki/Yah_(song)"
+      ],
       "notes": ""
     },
     {
-      "name": "Rihanna",
-      "type": "person",
-      "explanation": "A singer from Barbados and one of the best-selling artists in the world. She is the featured artist on LOYALTY.",
-      "sources": ["https://en.wikipedia.org/wiki/Rihanna", "https://en.wikipedia.org/wiki/Damn_(album)"],
+      "name": "Compton",
+      "type": "place",
+      "explanation": "A city in Los Angeles County, California, and Kendrick Lamar's hometown. In the 1980s and 1990s it became known for gang violence and for West Coast hip-hop, and Lamar often describes growing up there.",
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Compton,_California",
+        "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"
+      ],
       "notes": ""
     },
     {
-      "name": "Zacari",
-      "type": "person",
-      "explanation": "An American singer. He is the featured artist on LOVE.",
-      "sources": ["https://en.wikipedia.org/wiki/Damn_(album)"],
+      "name": "Fox News",
+      "type": "brand",
+      "explanation": "An American cable news channel with a conservative political position. Its commentators criticised Lamar's 2015 BET Awards performance, and DAMN. samples those TV clips on BLOOD. and DNA.",
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Fox_News",
+        "https://en.wikipedia.org/wiki/Damn_(album)"
+      ],
       "notes": ""
     },
     {
-      "name": "U2",
+      "name": "Geraldo Rivera",
       "type": "person",
-      "explanation": "An Irish rock band led by singer Bono. They are featured on XXX., which also samples their song \"American Soul\", where Lamar appears.",
-      "sources": ["https://en.wikipedia.org/wiki/U2", "https://en.wikipedia.org/wiki/Damn_(album)"],
-      "notes": "A band, stored as type person because there is no group type."
+      "explanation": "An American TV journalist who worked for Fox News. After the 2015 BET Awards he called Lamar's performance \"disgusting\" and said hip-hop had done more damage to African Americans than racism in recent years. His comments are sampled on DNA., and Lamar responds to him by name on YAH.",
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Geraldo_Rivera",
+        "https://en.wikipedia.org/wiki/Alright_(Kendrick_Lamar_song)",
+        "https://en.wikipedia.org/wiki/Yah_(song)"
+      ],
+      "notes": "Quoted words are Rivera's TV comment, not lyrics."
     },
     {
-      "name": "Barack Obama",
+      "name": "Michael Jordan",
       "type": "person",
-      "explanation": "The 44th President of the United States (2009-2017). Lamar mentions him on HUMBLE.",
-      "sources": ["https://en.wikipedia.org/wiki/Barack_Obama", "https://en.wikipedia.org/wiki/Humble_(song)"],
-      "notes": "The Humble article mentions the reference only through a critic; confirm the timestamp."
-    },
-    {
-      "name": "To Pimp a Butterfly",
-      "type": "other",
-      "explanation": "Lamar's 2015 album, which made him one of the most discussed artists in America. The last part of FEAR. is about his fears after that success, such as losing everything he has gained.",
-      "sources": ["https://en.wikipedia.org/wiki/To_Pimp_a_Butterfly", "https://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)"],
+      "explanation": "Michael Jordan is widely regarded as the greatest professional basketball player in NBA history, having led the Chicago Bulls to six championships in the 1990s. His name has become a universal pop-culture synonym for absolute dominance and unmatched excellence in any craft.",
+      "explanation_ru": "Майкл Джордан — легендарный американский баскетболист, шестикратный чемпион НБА в составе «Чикаго Буллз», признанный величайшим игроком в истории спорта. Его имя стало всемирным символом непререкаемого авторитета и абсолютного величия.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Michael_Jordan"
+      ],
       "notes": ""
     },
     {
-      "name": "Kung Fu Kenny",
-      "type": "other",
-      "explanation": "Lamar's alter ego during the DAMN. era, used in the DNA. music video and his 2017 Coachella performance. The name comes from Don Cheadle's character Kenny in the film Rush Hour 2, and Cheadle appears in the DNA. video.",
-      "sources": ["https://en.wikipedia.org/wiki/DNA_(Kendrick_Lamar_song)", "https://www.thefader.com/2017/04/20/don-cheadle-confirms-kendrick-lamars-kung-fu-kenny-moniker-is-a-irush-hour-2i-reference"],
-      "notes": "Not anchored to a timestamp: documented in the video and live shows, not confirmed in the audio."
+      "name": "Nazareth",
+      "type": "place",
+      "explanation": "Nazareth is a historic city in northern Israel, celebrated in the New Testament as the childhood hometown of Jesus Christ. In Christian tradition, it symbolizes modest, humble origins as well as divine purpose, reflected in the title \"Jesus of Nazareth.\"",
+      "explanation_ru": "Назарет — исторический город на севере Израиля, почитаемый в Новом Завете как город, где прошло детство Иисуса Христа. В христианской традиции Назарет символизирует скромное происхождение и духовную чистоту («Иисус из Назарета»).",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Nazareth"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "out of pocket",
+      "type": "slang",
+      "explanation": "In African American Vernacular English and hip-hop slang, being 'out of pocket' means behaving inappropriately, crossing personal boundaries, or acting unruly. It can also colloquially denote someone acting desperate or lacking their own financial resources.",
+      "explanation_ru": "В афроамериканском сленге выражение «out of pocket» означает вести себя неадекватно, дерзко, переступать границы дозволенного или терять над собой контроль. В буквальном финансовом смысле фраза также означает оплату из своего кармана, что наводит на тему нехватки денег.",
+      "sources": [
+        "https://en.wiktionary.org/wiki/out_of_pocket"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Tupac Shakur",
+      "type": "person",
+      "explanation": "Tupac Shakur, known as 2Pac or 'Pac, was a legendary American rapper, poet, and actor famous for his intense emotional vulnerability, social consciousness, and acute sense of doom. He was murdered in a drive-by shooting in Las Vegas in September 1996.",
+      "explanation_ru": "Тупак Шакур (2Pac, 'Pac) — культовый американский рэпер, поэт и актер, чье творчество отличалось надрывной эмоциональностью, социальным активизмом и обостренным предчувствием скорой гибели. Был застрелен в Лас-Вегасе в сентябре 1996 года.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Tupac_Shakur"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Wimbledon",
+      "type": "event",
+      "explanation": "The Championships, Wimbledon, is the oldest and most prestigious tennis tournament in the world, held annually in London since 1877. It is played on outdoor grass courts and is famous for strict traditions and intense baseline and serving play.",
+      "explanation_ru": "Уимблдон — старейший и самый престижный теннисный турнир в мире, ежегодно проводящийся в Лондоне с 1877 года. Соревнования проходят на травяных кортах и считаются эталоном теннисного мастерства.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/The_Championships,_Wimbledon"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Yahweh",
+      "type": "religion",
+      "explanation": "A name of God in the Hebrew Bible, written YHWH in Hebrew. The title of the track YAH. refers to it.",
+      "explanation_ru": "",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Yahweh",
+        "https://en.wikipedia.org/wiki/Yah_(song)"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Yeshua",
+      "type": "religion",
+      "explanation": "Yeshua is the original Hebrew and Aramaic name for Jesus of Nazareth. It literally translates to 'to rescue' or 'to deliver'. In biblical scholarship and theological contexts, it emphasizes Jesus's historical Jewish heritage.",
+      "explanation_ru": "Иешуа — оригинальное имя Иисуса из Назарета на иврите и арамейском языке, означающее «спаситель» или «спасение». В богословии и культуре оно подчеркивает исторические еврейские корни христианства.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Yeshua"
+      ],
+      "notes": ""
     }
   ],
-  "passages": [],
-  "phrases": []
+  "passages": [
+    {
+      "track_number": 2,
+      "first_line": 5,
+      "last_line": 7,
+      "seconds": 14,
+      "first_line_text": "I was born like this, since one like",
+      "wordplay": "Рифмовка и созвучие «immaculate conception» / «Yeshua new weapon». Резкий контраст между духовным перерождением и готовностью к физической расправе («I meditate, then off your fucking head»).",
+      "meaning": "Кендрик утверждает, что его гениальность врождённая: он уподобляет своё появление на свет непорочному зачатию и считает себя грозным орудием Иисуса Христа. Вместо лишних сомнений он обращается к внутренней сосредоточенности, после чего уничтожает любого оппонента.",
+      "interpretation": "Ламар возводит своё рэп-мастерство в ранг священной миссии, где бескомпромиссная агрессия против фальши в рэпе воспринимается как исполнение божественной воли."
+    },
+    {
+      "track_number": 2,
+      "first_line": 14,
+      "last_line": 16,
+      "seconds": 42,
+      "first_line_text": "I just win again, then win again like",
+      "wordplay": "Многослойный каламбур со словом «serve»: на теннисном корте Уимблдона это «подавать мяч», на наркотическом сленге — «сбывать товар», а в баттл-рэпе — «уничтожать соперника панчлайнами». Сравнение звука двигателя с птицей («engine... like a bird») отсылает к пронзительному свисту турбины суперкара.",
+      "meaning": "Кендрик методично штампует победы одну за другой, словно звезда мирового тенниса, выдавая убийственные куплеты и пролетая по бульвару на ревущем Chevrolet Corvette под дым жжёной резины.",
+      "interpretation": "Артист подчёркивает колоссальный разрыв между собой и конкурентами: его успех в хип-хопе столь же легитимен и недосягаем, как титулы на турнирах Большого шлема."
+    },
+    {
+      "track_number": 2,
+      "first_line": 20,
+      "last_line": 24,
+      "seconds": 59,
+      "first_line_text": "Problem is, all that sucker shit inside",
+      "wordplay": "Фраза «Backbone don't exist, born outside a jellyfish» обыгрывает биологическую особенность медуз — отсутствие позвоночника, превращая это в метафору крайней беспринципности и трусости врагов.",
+      "meaning": "Кендрик обличает слабость и натуру доносчиков, утверждая, что подлость заложена в их ДНК. Сам же он — старший сын Паулы Оливер, закалённый суровым детством в Комптоне, и потому не терпит позёрства.",
+      "interpretation": "Ламар противопоставляет родословную фальшивых рэперов собственным корням. Опыт выживания на улицах не позволяет ему мириться с притворством в музыкальной индустрии."
+    },
+    {
+      "track_number": 2,
+      "first_line": 30,
+      "last_line": 34,
+      "seconds": 86,
+      "first_line_text": "Born inside the beast, my expertise",
+      "wordplay": "Контраст возрастов и условий: в 9 лет — скитания по мотелям, в 29 — колесо от радости в собственном поместье. В строке 34 Кендрик разбирает слово «excellent» на составляющие, заявляя, что превосходство достигается лишь «extra work» (сверхурочным трудом).",
+      "meaning": "Начав жизнь на самом социальном дне и ночуя в дешёвых номерах, к 29 годам рэпер добился колоссального богатства исключительно благодаря титаническому труду.",
+      "interpretation": "Кендрик напоминает слушателю, что его статус и богатство — не подарок судьбы, а результат дисциплины и постоянной работы над собой вопреки бедности и травмам детства."
+    },
+    {
+      "track_number": 2,
+      "first_line": 71,
+      "last_line": 74,
+      "seconds": 170,
+      "first_line_text": "You ain't shit without a body on your",
+      "wordplay": "Синтаксический параллелизм: «body on your belt» (скальп, убийство на счету), «ticket on your plate» (уголовная статья или штраф), «pull it on yourself» (нажать на спуск, рискнуть собой) и «hit the lot and skate» (сорвать куш и скрыться).",
+      "meaning": "Кендрик бросает вызов мнимым уличным авторитетам: они ничего не стоят, так как на самом деле не пережили жестокости улиц, не готовы рисковать жизнью и не обладают богатством, чтобы просто соскочить с криминального крючка.",
+      "interpretation": "Ламар деконструирует гангстерскую браваду, напоминая рэперам о том, что настоящая криминальная жизнь — это не романтичный образ, а кровь, тюремные сроки и постоянный страх смерти."
+    },
+    {
+      "track_number": 3,
+      "first_line": 14,
+      "last_line": 19,
+      "seconds": 61,
+      "first_line_text": "Interviews wanna know my thoughts and",
+      "wordplay": "Слово «percentage» означает долю телевизионных рейтингов и рекламной прибыли («ratings share»), которую телеканал Fox News выжимает из скандалов вокруг имени рэпера.",
+      "meaning": "Журналисты жаждут комментариев, а консервативный канал Fox News делает на его критике рейтинги. Кендрик противопоставляет этому шумному медийному цирку свою семью: его вдохновляет маленькая племянница, видящая дядю по телевизору.",
+      "interpretation": "Это прямой ответ ведущему Fox News Джеральдо Ривере, чей сэмплированный выпад против трека «Alright» звучит в треках «BLOOD.» и «DNA.». Кендрик показывает, что пока медиа пытаются выставить хип-хоп деструктивным и паразитируют на его имени, его амбиции и реальная мотивация лежат в заботе о близких."
+    },
+    {
+      "track_number": 3,
+      "first_line": 20,
+      "last_line": 26,
+      "seconds": 82,
+      "first_line_text": "I'm not a politician, I'm not 'bout a",
+      "wordplay": "«Carl Duckworth» и «worth» связаны созвучием («Duckworth / Said know my worth»).",
+      "meaning": "Кендрик заявляет, что отвергает ярлыки политиков и традиционных конфессий. Вслед за своим двоюродным братом Карлом Даквортом он обращается к идее о том, что темнокожие американцы происходят от библейских израильтян и несут проклятие, описанное в Пятикнижии Моисея.",
+      "interpretation": "Здесь звучит доктрина «черных иудеев» (Black Hebrew Israelites), которая станет лейтмотивом всего альбома (особенно трека «FEAR.»). Согласно 28-й главе Второзакония, народ Израиля обречен на страдания и рассеяние, если отвернется от Божьих заповедей. Кендрик объясняет системные беды темнокожего населения не просто социологией, а метафизическим божественным наказанием."
+    },
+    {
+      "track_number": 3,
+      "first_line": 27,
+      "last_line": 29,
+      "seconds": 102,
+      "first_line_text": "But it's money to get, bitches to hit,",
+      "wordplay": "Возглас «yah» одновременно звучит как усталое «yeah» и как сокращенная форма священного имени Бога «Yah» (Яхве / Иаг), связывая обыденные соблазны с библейским контекстом трека.",
+      "meaning": "Несмотря на осознание духовных законов и проклятия, герой признает, что бессилен перед мирскими искушениями: жаждой денег, материального богатства и беспорядочного секса.",
+      "interpretation": "Кендрик фиксирует главный внутренний парадокс альбома DAMN.: знание истины не освобождает автоматически от греха. Человек понимает причину своих бед, но плотские соблазны остаются на первом месте в его списке слабостей."
+    },
+    {
+      "track_number": 5,
+      "first_line": 30,
+      "last_line": 36,
+      "seconds": 101,
+      "first_line_text": "I feel niggas been out of pocket",
+      "wordplay": "Идиома «out of pocket» (вести себя неподобающе, выходить из берегов или остаться без денег) перекликается с «tappin' they pockets» (хлопать по карманам в поисках денег или оружия). Имя «Mike Jordan» фонетически рифмуется с «real mic» (настоящий микрофон).",
+      "meaning": "Кендрик видит, что окружающие ведут себя неадекватно и отчаянно ищут выгоды. Он объявляет любые дебаты о величайшем рэпере закрытыми: стоит ему взять в руки микрофон, как он ощущает себя Майклом Джорданом, а всех остальных воспринимает как жалких просителей.",
+      "interpretation": "Среди депрессии и изоляции мастерство МС остается для Кендрика единственной непоколебимой опорой. Он надевает маску неуязвимого лидера жанра как психологическую броню от завистливого и жадного окружения."
+    },
+    {
+      "track_number": 5,
+      "first_line": 43,
+      "last_line": 46,
+      "seconds": 125,
+      "first_line_text": "The feelin' of bad dope",
+      "wordplay": "Фраза «manipulated from soap» отсылает к классической уличной афере, когда мыло нарезают и продают неопытным покупателям под видом кусков крэка («bad dope»).",
+      "meaning": "Кендрик передает ощущение горечи от обмана, сравнивая его с покупкой мыла вместо наркотиков, и переносит эту метафору на «ложную свободу», которой травят угнетенных людей как на воле, так и в тюрьмах.",
+      "interpretation": "Бытовая уличная подделка становится метафорой фальшивых обещаний социума: людям внушают, что они свободны, пока государственная система продолжает методично загонять их в тюрьмы и ловушки нищеты."
+    },
+    {
+      "track_number": 5,
+      "first_line": 53,
+      "last_line": 58,
+      "seconds": 141,
+      "first_line_text": "Fillin' the void of bein' employed with",
+      "wordplay": "Центральное для трека слово «feel» (чувствовать) фонетически превращается в «fill» (заполнять, набивать): «Fillin' the void», «fill in the blanks», «Fill up the banks», «Fill up the graves», «Fill up the babies», «fill 'em with gossip». Также обыгрывается выражение «fill in the blanks» (заполнить пробелы), где вместо слов выступают гробы («coffins»).",
+      "meaning": "Кендрик перечисляет порочный круговорот общества: попытки заглушить внутреннюю пустоту роскошью («ballin'»), уличное насилие, набивание банковских счетов ценой сломанных жизней, гибель отцов и дезинформацию, которую льют в уши детям через интернет и церковные проповеди.",
+      "interpretation": "Переход от эмоционального «feel» к потребительскому «fill» обнажает кризис духовного опустошения: когда человеку нечем дышать внутри, мир вокруг агрессивно забивает пустоту насилием, потребительством и сплетнями."
+    },
+    {
+      "track_number": 5,
+      "first_line": 73,
+      "last_line": 77,
+      "seconds": 180,
+      "first_line_text": "I feel like say somethin', I feel like",
+      "wordplay": "",
+      "meaning": "Кендрик разрывается между желанием сорваться на насилие и побегом от конфликтов. Все вокруг ждут от него спасения и духовных наставлений, но сам он остается без какой-либо поддержки и молитв.",
+      "interpretation": "Кульминация песни обнажает тяжелейший парадокс роли «голоса поколения». Слушатели и индустрия видят в Кендрике пророка и спасителя, забывая, что он смертный человек, который сам тонет в душевных терзаниях и нуждается в сочувствии."
+    }
+  ],
+  "phrases": [
+    {
+      "track_number": 2,
+      "line_index": 2,
+      "seconds": 4,
+      "original": "quarter piece",
+      "translated": "Четверть унции",
+      "note": "quarter piece — сленг: четверть унции наркотика (обычно кокаина).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 4,
+      "seconds": 11,
+      "original": "hustle",
+      "translated": "хасл",
+      "note": "hustle — сленг: уличная суета, добывание денег любыми путями, делюги.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 6,
+      "seconds": 18,
+      "original": "Yeshua",
+      "translated": "",
+      "note": "Кендрик именует себя новым орудием Иисуса, придавая своей агрессивной читке статус священной кары.",
+      "term": "Yeshua",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 2,
+      "line_index": 14,
+      "seconds": 42,
+      "original": "Wimbledon",
+      "translated": "",
+      "note": "Уимблдон служит метафорой для непрерывной череды побед и мощной «подачи» (serve) панчлайнов.",
+      "term": "Wimbledon",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 2,
+      "line_index": 14,
+      "seconds": 42,
+      "original": "serve",
+      "translated": "подаю",
+      "note": "serve — в теннисе подача, а на сленге также означает продавать наркотики.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 22,
+      "seconds": 66,
+      "original": "Backbone",
+      "translated": "Стержня",
+      "note": "backbone — буквальном смысле хребет, переносное значение: сила воли, характер.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 23,
+      "seconds": 69,
+      "original": "tolerate the front",
+      "translated": "терпит фальши и показухи",
+      "note": "front — сленг: показуха, притворство, понты перед другими.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 25,
+      "seconds": 76,
+      "original": "burners",
+      "translated": "пушки",
+      "note": "burner — сленг: огнестрельное оружие, пистолет.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 26,
+      "seconds": 78,
+      "original": "ballers",
+      "translated": "балеров",
+      "note": "baller — сленг: успешный парень, богатей, часто бывший уличный барыга.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 36,
+      "seconds": 104,
+      "original": "struck my nerve",
+      "translated": "задевали",
+      "note": "strike a nerve — идиома: задеть за живое, спровоцировать сильную эмоцию.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 37,
+      "seconds": 105,
+      "original": "Nazareth",
+      "translated": "",
+      "note": "Город Назарет олицетворяет самого Христа, который будет свидетельствовать в пользу Кендрика на высшем суде.",
+      "term": "Nazareth",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 2,
+      "line_index": 41,
+      "seconds": 114,
+      "original": "has done more damage to young African Americans",
+      "translated": "",
+      "note": "Кендрик саркастично сэмплирует слова Риверы, обличая узколобость консервативных критиков хип-хопа.",
+      "term": "Geraldo Rivera",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 2,
+      "line_index": 42,
+      "seconds": 116,
+      "original": "rollin' several dice",
+      "translated": "бросаю кости",
+      "note": "roll dice — идиома: рисковать, полагаться на удачу.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 52,
+      "seconds": 136,
+      "original": "reapin' what you sow",
+      "translated": "пожинаешь то, что посеял",
+      "note": "reap what you sow — библейская идиома: что посеешь, то и пожнешь.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 59,
+      "seconds": 148,
+      "original": "goin' hammer",
+      "translated": "как жестко я пашу",
+      "note": "go hammer — сленг: действовать изо всех сил, рвать и метать, упорно трудиться.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 63,
+      "seconds": 155,
+      "original": "curvin' all the fakes",
+      "translated": "избегаю всех фальшивок",
+      "note": "curve someone — сленг: отшивать кого-то, игнорировать фальшивых людей.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 71,
+      "seconds": 170,
+      "original": "body on your belt",
+      "translated": "трупа на своем счету",
+      "note": "body on your belt — сленг: совершенное убийство, записанное на твой счет.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 72,
+      "seconds": 172,
+      "original": "ticket on your plate",
+      "translated": "достижения на своем счету",
+      "note": "ticket — сленг: авторитет, успех или заработок, признание на улице.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 2,
+      "line_index": 74,
+      "seconds": 175,
+      "original": "hit the lot and skate",
+      "translated": "заехать на стоянку и дать по газам",
+      "note": "hit the lot and skate — сленг: быстро уехать на машине после каких-то дел.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 3,
+      "line_index": 4,
+      "seconds": 20,
+      "original": "double parked",
+      "translated": "",
+      "note": "double park — сленг: припарковаться параллельно уже припаркованной машине, обычно нарушая правила.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 3,
+      "line_index": 9,
+      "seconds": 39,
+      "original": "Yah",
+      "translated": "",
+      "note": "Название трека и повторяющийся рефрен за счет омофонии соединяют междометие согласия со священным именем Бога.",
+      "term": "Yahweh",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 15,
+      "seconds": 65,
+      "original": "Fox News",
+      "translated": "",
+      "note": "Кендрик упрекает консервативный канал в том, что они используют его имя ради телерейтингов и просмотров.",
+      "term": "Fox News",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 15,
+      "seconds": 65,
+      "original": "percentage",
+      "translated": "рейтингов",
+      "note": "percentage в данном контексте означает долю аудитории или проценты от просмотров (хайп ради прибыли).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 3,
+      "line_index": 19,
+      "seconds": 78,
+      "original": "Geraldo",
+      "translated": "",
+      "note": "Кендрик напрямую обращается к своему главному критику с Fox News, напоминая о собственных созидательных целях.",
+      "term": "Geraldo Rivera",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 21,
+      "seconds": 85,
+      "original": "Israelite",
+      "translated": "",
+      "note": "Кендрик отвергает расовый маркер «Black» в пользу этнорелигиозной самоидентификации по заветам двоюродного брата.",
+      "term": "Black Hebrew Israelites",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 21,
+      "seconds": 85,
+      "original": "Israelite",
+      "translated": "израэлит",
+      "note": "Ссылка на движение Black Hebrew Israelites, к идеям которого отсылает Кендрик.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 3,
+      "line_index": 23,
+      "seconds": 92,
+      "original": "Carl Duckworth",
+      "translated": "",
+      "note": "Кендрик упоминает брата как источник теологических размышлений о природе страданий своего народа.",
+      "term": "Carl Duckworth",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 25,
+      "seconds": 97,
+      "original": "Deuteronomy",
+      "translated": "",
+      "note": "Упоминание ветхозаветного текста, которым брат Карл обосновывает проклятие, тяготеющее над их народом.",
+      "term": "Book of Deuteronomy",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 3,
+      "line_index": 25,
+      "seconds": 97,
+      "original": "Deuteronomy",
+      "translated": "",
+      "note": "Одна из книг Библии (Второзаконие), к которой часто обращаются религиозные проповедники.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 8,
+      "seconds": 24,
+      "original": "eye for an eye",
+      "translated": "око за око",
+      "note": "eye for an eye — библейское выражение: око за око, принцип возмездия.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 11,
+      "seconds": 32,
+      "original": "commissary",
+      "translated": "денежные переводы от отца в тюрьму",
+      "note": "commissary — тюремный магазин или деньги на счету заключенного для покупок в нем.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 13,
+      "seconds": 37,
+      "original": "I'm on your head",
+      "translated": "я слежу за вами",
+      "note": "on your head — сленг: преследовать кого-то, контролировать или давить на оппонента.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 20,
+      "seconds": 55,
+      "original": "sellin' dope",
+      "translated": "толкает дурь",
+      "note": "dope — сленг: наркотики.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 21,
+      "seconds": 57,
+      "original": "maney-ass",
+      "translated": "ниггеры-лжецы",
+      "note": "maney (от 'many' или 'manish') в данном контексте означает фальшивых, ненастоящих людей.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 24,
+      "seconds": 71,
+      "original": "air out",
+      "translated": "открываю стрельбу",
+      "note": "air out — сленг: устроить стрельбу (букв. «проветрить» из огнестрельного оружия).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 25,
+      "seconds": 76,
+      "original": "take me out my element",
+      "translated": "вывести меня из себя",
+      "note": "out of one's element — фразеологизм: быть не в своей стихии, терять душевное равновесие.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 33,
+      "seconds": 93,
+      "original": "G5",
+      "translated": "G5",
+      "note": "G5 — модель роскошного частного самолета Gulfstream G500/G550.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 39,
+      "seconds": 108,
+      "original": "by a landslide",
+      "translated": "с огромным отрывом",
+      "note": "by a landslide — идиома: с огромным преимуществом, разгромно победить.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 52,
+      "seconds": 148,
+      "original": "frontline",
+      "translated": "на передовой",
+      "note": "frontline — передний край, передовая линия борьбы или опасности.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 56,
+      "seconds": 156,
+      "original": "flex on me",
+      "translated": "покрасоваться передо мной",
+      "note": "flex — сленг: выпендриваться, хвастаться богатством или статусом.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 59,
+      "seconds": 163,
+      "original": "squeal",
+      "translated": "расколется",
+      "note": "squeal — сленг: сдать кого-то полиции, доносить, «стучать».",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 61,
+      "seconds": 166,
+      "original": "throw rocks and try to hide your hand",
+      "translated": "бросают камни и прячут руки",
+      "note": "идиома: делать пакости исподтишка и делать вид, что ты ни при чем.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 62,
+      "seconds": 168,
+      "original": "Candyman",
+      "translated": "Кэндимен",
+      "note": "Candyman — отсылка к мистическому хоррору: персонаж появляется, если назвать его имя перед зеркалом.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 4,
+      "line_index": 64,
+      "seconds": 173,
+      "original": "don't fade",
+      "translated": "не вывозят",
+      "note": "fade — сленг: выдержать драку, конкуренцию или противостояние.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 7,
+      "seconds": 49,
+      "original": "a chip on my shoulders",
+      "translated": "обиженным на весь мир",
+      "note": "идиома: затаить обиду, чувствовать озлобленность из-за прошлых несправедливостей.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 30,
+      "seconds": 101,
+      "original": "out of pocket",
+      "translated": "",
+      "note": "Кендрик упрекает людей из окружения в том, что они забывают субординацию и наглеют.",
+      "term": "out of pocket",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 5,
+      "line_index": 30,
+      "seconds": 101,
+      "original": "out of pocket",
+      "translated": "берегов не видят",
+      "note": "сленг: вести себя неадекватно, срываться с катушек, переходить черту.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 33,
+      "seconds": 106,
+      "original": "I am legend",
+      "translated": "Я — легенда",
+      "note": "отсылка к известной книге и фильму, заявление о своем непревзойденном статусе.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 36,
+      "seconds": 113,
+      "original": "Mike Jordan",
+      "translated": "",
+      "note": "Кендрик заявляет, что с микрофоном в руках он настолько же безоговорочно доминирует над оппонентами, как Джордан на баскетбольной площадке.",
+      "term": "Michael Jordan",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 5,
+      "line_index": 44,
+      "seconds": 125,
+      "original": "A quarter ounce",
+      "translated": "Четверть унции",
+      "note": "мера веса наркотиков (около 7 граммов).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 53,
+      "seconds": 141,
+      "original": "ballin",
+      "translated": "бахвальством и богатством",
+      "note": "сленг: жить на широкую ногу, сорить деньгами, успешно богатеть.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 59,
+      "seconds": 151,
+      "original": "'Pac",
+      "translated": "",
+      "note": "Кендрик примеряет на себя глубокую паранойю, душевную боль и апокалиптическое предчувствие смерти, мучившие Тупака незадолго до его гибели.",
+      "term": "Tupac Shakur",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 5,
+      "line_index": 59,
+      "seconds": 151,
+      "original": "'Pac",
+      "translated": "Тупак",
+      "note": "сокращение от имени легендарного рэпера Тупака Шакура (2Pac).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 65,
+      "seconds": 163,
+      "original": "Compton",
+      "translated": "",
+      "note": "Комптон упоминается в потоке хаотичных образов как груз происхождения и улица, никогда не отпускающая артиста.",
+      "term": "Compton",
+      "origin": "breakdown"
+    },
+    {
+      "track_number": 5,
+      "line_index": 65,
+      "seconds": 163,
+      "original": "honkies, crackers",
+      "translated": "белые, реднеки",
+      "note": "пренебрежительные сленговые термины в США для обозначения белых людей.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 5,
+      "line_index": 66,
+      "seconds": 165,
+      "original": "token blacks",
+      "translated": "карманные черные",
+      "note": "выражение для обозначения темнокожих людей, которых используют для вида ради политкорректности.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 0,
+      "seconds": 16,
+      "original": "geeked and I'm fired up",
+      "translated": "на кураже и на взводе",
+      "note": "geeked and fired up — сленг: на кураже, под кайфом и заведенный.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 1,
+      "seconds": 20,
+      "original": "get high up",
+      "translated": "улететь",
+      "note": "get high up — сленг: накуриться или упороться до состояния эйфории.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 2,
+      "seconds": 24,
+      "original": "to die for",
+      "translated": "за тебя стоит умереть",
+      "note": "to die for — идиома: потрясающий, невероятно желанный.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 12,
+      "seconds": 55,
+      "original": "make a wave",
+      "translated": "замутить движ",
+      "note": "make a wave — сленг: навести шум, создать тренд или устроить движуху.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 14,
+      "seconds": 59,
+      "original": "hangin' on the fence",
+      "translated": "на распутье",
+      "note": "hang on the fence — идиома: сомневаться, не принимать чью-то сторону, колебаться.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 16,
+      "seconds": 61,
+      "original": "on the line",
+      "translated": "на кон",
+      "note": "on the line — идиома: под угрозой, поставлено на кон.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 17,
+      "seconds": 63,
+      "original": "might grind",
+      "translated": "сделать пацанский движ",
+      "note": "grind — сленг: упорно работать на улице, пахать ради успеха.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 20,
+      "seconds": 69,
+      "original": "Bad gyal",
+      "translated": "Дурная девчонка",
+      "note": "bad gyal — ямайский патуа: дерзкая, крутая девчонка (частый образ Рианны).",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 21,
+      "seconds": 70,
+      "original": "Swerve",
+      "translated": "Поддай газу",
+      "note": "swerve — сленг: резко вилять на машине, уходить от погони или проблем.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 24,
+      "seconds": 76,
+      "original": "Haul ass",
+      "translated": "Деру когти",
+      "note": "haul ass — сленг: мчать на огромной скорости, удирать.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 25,
+      "seconds": 79,
+      "original": "bad bitch",
+      "translated": "дерзкой сучкои",
+      "note": "bad bitch — сленг: уверенная в себе, независимая и эффектная девушка.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 27,
+      "seconds": 82,
+      "original": "run the atlas",
+      "translated": "покоряю весь мир",
+      "note": "run the atlas — метафора: контролировать весь мир, владеть земным шаром.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 29,
+      "seconds": 86,
+      "original": "savage",
+      "translated": "дикая",
+      "note": "savage — сленг: дикий, безжалостный, крутой и бескомпромиссный человек.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 42,
+      "seconds": 119,
+      "original": "10-4",
+      "translated": "Принято",
+      "note": "10-4 — полицейский радиокод: «Вас понял», «Принято».",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 44,
+      "seconds": 123,
+      "original": "shifty",
+      "translated": "мутно",
+      "note": "shifty — сленг: ненадежный, подозрительный, скользкий тип.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 44,
+      "seconds": 123,
+      "original": "don't ride",
+      "translated": "не качаешь",
+      "note": "ride with someone — сленг: быть готовым вписаться за кого-то до конца, разделять его путь.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 51,
+      "seconds": 144,
+      "original": "Big chillin'",
+      "translated": "Живешь в кайф",
+      "note": "big chillin' — сленг: отдыхать на полную, ни о чем не париться.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 54,
+      "seconds": 151,
+      "original": "'Rari",
+      "translated": "Феррари",
+      "note": "'Rari — сленг: сокращение от автомобиля Ferrari.",
+      "term": null,
+      "origin": "translation"
+    },
+    {
+      "track_number": 6,
+      "line_index": 62,
+      "seconds": 168,
+      "original": "slide for",
+      "translated": "впишешься в драку",
+      "note": "slide for someone — сленг: поехать на разборку или совершить насилие ради близкого человека.",
+      "term": null,
+      "origin": "translation"
+    }
+  ]
 }
