@@ -123,7 +123,7 @@ All configuration comes from `.env` in the project root (not committed; `.env.ex
 
 The full endpoint reference is in [docs/API.md](docs/API.md). The API authenticates with DRF tokens: send `Authorization: Token <key>`, where the key comes from signup or login. Lists are paginated (`?page=`, `?page_size=` up to 100) and take `?search=` and `?ordering=`. Every error has the shape `{"detail": "...", "errors": {field: [...]}}`.
 
-`postman/` holds the collection (55 requests in 7 folders) and the **Cypher Local** environment (`base_url = http://localhost:8080`). The run:
+`postman/` holds the collection (59 requests in 7 folders) and the **Cypher Local** environment (`base_url = http://localhost:8080`). The run:
 1. signs up a fresh user and keeps its token
 2. walks through the catalog, staff-only edits, lyrics and import, collections and error cases
 3. deletes what it created, including that user
@@ -146,6 +146,8 @@ The Vue app in `frontend/`.
 |---|---|---|
 | `/` | everyone | Albums, with search, sorting and pages |
 | `/albums/:id` | everyone | Album briefing and its tracks with annotation state |
+| `/artists/:id` | everyone | The artist's details, bio and albums in Cypher |
+| `/albums/:id/edit` | staff | Edit an album's title, year and briefing, mark the briefing reviewed, or delete the album |
 | `/tracks/:id` | everyone | Lyrics with highlighted phrases, timeline, the selected term's explanation. Users: Save and Generate. Staff: edit term, delete annotation, regenerate |
 | `/terms`, `/terms/:id` | everyone | Terms with search, type/status filters, sorting and pages; term detail with every track it appears on |
 | `/terms/:id/edit` | staff | Correct an AI term and mark it Reviewed |

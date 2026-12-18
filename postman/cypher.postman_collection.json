@@ -399,7 +399,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('album_artist_id', pm.response.json().artist);"
                 ]
               }
             }
@@ -417,6 +418,77 @@
                 "albums",
                 "{{album_id}}",
                 ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get artist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('has a name', () => pm.expect(pm.response.json().name).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/artists/{{album_artist_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "artists",
+                "{{album_artist_id}}",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Albums by that artist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'next', 'previous', 'results'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/albums/?artist={{album_artist_id}}&ordering=-release_year",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "albums",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "artist",
+                  "value": "{{album_artist_id}}"
+                },
+                {
+                  "key": "ordering",
+                  "value": "-release_year"
+                }
               ]
             }
           }
@@ -894,6 +966,94 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Postman Album\",\n  \"release_year\": 2025,\n  \"artist\": \"{{artist_id}}\",\n  \"overview\": \"\",\n  \"overview_status\": \"ai_generated\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update album briefing as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('briefing saved', () => pm.expect(pm.response.json().overview_status).to.eql('reviewed'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/albums/{{new_album_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "albums",
+                "{{new_album_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overview\": \"Recorded for the Postman run.\",\n  \"overview_status\": \"reviewed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update album as a regular user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [403]', () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test('error has detail', () => pm.expect(pm.response.json()).to.have.property('detail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/albums/{{new_album_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "albums",
+                "{{new_album_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overview\": \"x\"\n}"
             }
           }
         },
@@ -2223,6 +2383,10 @@
     },
     {
       "key": "album_id",
+      "value": ""
+    },
+    {
+      "key": "album_artist_id",
       "value": ""
     },
     {
