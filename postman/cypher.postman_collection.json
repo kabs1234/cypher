@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Cypher API",
-    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password. Generate answers 503 when ANTHROPIC_API_KEY isn't set; the test accepts that.",
+    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password. Generate answers 503 when GEMINI_API_KEY isn't set; the test accepts that.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

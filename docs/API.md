@@ -46,7 +46,7 @@ A token that is no longer valid (after logout, password change or account deleti
 | 422 | The track has no lyrics to annotate (instrumental or empty) |
 | 429 | More than 20 imports or generations in a day (users; staff are exempt) |
 | 502 | LRCLIB could not be reached |
-| 503 | AI generation isn't configured (`ANTHROPIC_API_KEY` is empty) |
+| 503 | AI generation isn't configured (`GEMINI_API_KEY` is empty) |
 
 ## Endpoints at a glance
 

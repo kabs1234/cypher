@@ -2,7 +2,7 @@
 
 A context layer for hip-hop listeners. Cypher explains the cultural context in hip-hop lyrics (people, places, events, brands, religious references, slang) for listeners who did not grow up inside that culture.
 
-Open a track and its lyrics load with the lines that need context highlighted. Select one to read what it means, in English and in Russian, with sources. The explanations are written by AI (Claude, researching with web search) once per track and stored, so every later reader gets them straight from the database. Admins correct what the AI gets wrong and mark terms as reviewed.
+Open a track and its lyrics load with the lines that need context highlighted. Select one to read what it means, in English and in Russian, with sources. The explanations are written by AI (Google's Gemini, free tier) once per track and stored, so every later reader gets them straight from the database. Admins correct what the AI gets wrong and mark terms as reviewed.
 
 Guests can read everything. Logged-in users can also:
 - find any song on LRCLIB and import it
@@ -31,17 +31,19 @@ This is a study project. Lyrics come from [LRCLIB](https://lrclib.net), an open 
 ## How annotation works
 
 1. A logged-in user opens a track (seeded, or imported from LRCLIB) and presses **Generate annotations**. The API answers `202` and queues a `GenerationJob`.
-2. The `worker` service picks the job up. It sends Claude the numbered lyric lines and the names of terms already in the database, plus Anthropic's web search tool. Claude returns a fixed JSON shape: for each line that needs context, the quote, the term, its type, an English and a Russian explanation, sources, and a one-line note.
+2. The `worker` service picks the job up. It sends Gemini the numbered lyric lines and the names of terms already in the database. Gemini answers in a fixed JSON shape: for each line that needs context, the quote, the term, its type, an English and a Russian explanation, sources, and a one-line note.
 3. Every item is validated before saving:
    - the line exists
    - the quote really appears in that line
    - the type is valid
-   - there's at least one source
+   - at least one source URL actually opens (the backend requests each one; dead links are removed)
 
    Invalid items are dropped. Terms are reused by name, and a term an admin has reviewed is never overwritten.
 4. The track page checks every 3 seconds until the job is done, then shows the highlights. Everyone after that reads them from the database.
 
-Without `ANTHROPIC_API_KEY`, generate answers `503 AI generation isn't configured`. Everything else works, including the seeded album, which ships with its annotations.
+Without `GEMINI_API_KEY`, generate answers `503 AI generation isn't configured`. Everything else works, including the seeded album, which ships with its annotations.
+
+The free Gemini tier is enough for this: one track is one request. Grounding with Google Search isn't included in the free tier (it answers 429), so Gemini writes from its own knowledge and the source check above catches made-up links. Free daily limits are small and differ per model and project (check yours in AI Studio). When the quota runs out, the job fails with "Gemini's free quota is used up for now" and can be retried the next day.
 
 ## Architecture
 
@@ -57,7 +59,7 @@ Without `ANTHROPIC_API_KEY`, generate answers `503 AI generation isn't configure
  |                                                             v       |
  |                     worker  ----------------------------->  db      |
  |                     manage.py run_worker                 postgres:16 |
- |                     polls GenerationJob, calls Claude     (pgdata)   |
+ |                     polls GenerationJob, calls Gemini     (pgdata)   |
  |                     and LRCLIB                                       |
  +---------------------------------------------------------------------+
 ```
@@ -75,7 +77,7 @@ Requirements: Docker Desktop (or Docker Engine) with Compose v2.
 ```bash
 git clone <repo-url> cypher
 cd cypher
-cp .env.example .env        # set real values; ANTHROPIC_API_KEY is optional
+cp .env.example .env        # set real values; GEMINI_API_KEY is optional
 docker compose up --build
 ```
 
@@ -114,7 +116,8 @@ All configuration comes from `.env` in the project root (not committed; `.env.ex
 | `DJANGO_SECRET_KEY` | backend, worker | long random string | Django's signing key. Required |
 | `DJANGO_DEBUG` | backend, worker | `1` | `1`/`true` turns debug mode on |
 | `DJANGO_ALLOWED_HOSTS` | backend, worker | `localhost,127.0.0.1` | Host names Django will serve |
-| `ANTHROPIC_API_KEY` | backend, worker | `sk-ant-…` | Enables AI generation. Leave empty to run without it |
+| `GEMINI_API_KEY` | backend, worker | `AIza…` | Enables AI generation. Get a free key at [Google AI Studio](https://aistudio.google.com/apikey); leave empty to run without it |
+| `GEMINI_MODEL` | backend, worker | `gemini-3.8-flash` | Which Gemini model annotates. Defaults to `gemini-3.8-flash`; switch to `gemini-3.5-flash-lite` if your free daily quota for Flash runs out |
 
 ## API, Swagger and Postman
 
@@ -202,6 +205,6 @@ cypher/
     ├── catalog/              artists, albums, tracks, terms, references, seed
     ├── accounts/             signup, login, logout, profile, password
     ├── library/              collections and saved items
-    └── annotations/          lyrics, LRCLIB client, import, Claude generator,
+    └── annotations/          lyrics, LRCLIB client, import, Gemini generator,
                               generation jobs, run_worker command
 ```
