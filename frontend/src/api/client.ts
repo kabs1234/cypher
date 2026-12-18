@@ -1,8 +1,20 @@
 const API_BASE = '/api';
 const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
 
 export type FieldErrors = Readonly<Record<string, ReadonlyArray<string>>>;
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;
+
+export type TokenStore = {
+  readonly get: () => string | null;
+  readonly clear: () => void;
+};
+
+let tokenStore: TokenStore = { get: () => null, clear: () => undefined };
+
+export function setTokenStore(store: TokenStore): void {
+  tokenStore = store;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -37,14 +49,11 @@ export function buildQuery(params: QueryParams = {}): string {
 }
 
 export function getFieldErrors(error: unknown): FieldErrors {
-  if (
-    !(error instanceof ApiError) ||
-    error.status !== HTTP_BAD_REQUEST ||
-    !isFieldErrors(error.body)
-  ) {
+  if (!(error instanceof ApiError) || error.status !== HTTP_BAD_REQUEST) {
     return {};
   }
-  return error.body;
+  const errors = readProperty(error.body, 'errors');
+  return isFieldErrors(errors) ? errors : {};
 }
 
 export function getErrorMessage(error: unknown): string {
@@ -52,40 +61,58 @@ export function getErrorMessage(error: unknown): string {
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
+  const token = tokenStore.get();
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    headers: buildHeaders(init.headers, token),
   });
+  if (response.status === HTTP_UNAUTHORIZED && token !== null) {
+    tokenStore.clear();
+    return send(path, init);
+  }
   if (!response.ok) {
     throw new ApiError(response.status, await readBody(response));
   }
   return response;
 }
 
+function buildHeaders(
+  headers: HeadersInit | undefined,
+  token: string | null,
+): Headers {
+  const merged = new Headers(headers);
+  merged.set('Content-Type', 'application/json');
+  if (token !== null) {
+    merged.set('Authorization', `Token ${token}`);
+  }
+  return merged;
+}
+
 async function readBody(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
-    return;
+    return undefined;
   }
 }
 
-function isFieldErrors(body: unknown): body is FieldErrors {
+function readProperty(body: unknown, key: string): unknown {
+  if (typeof body !== 'object' || body === null) {
+    return undefined;
+  }
+  const entry = Object.entries(body).find(([name]) => name === key);
+  return entry?.[1];
+}
+
+function isFieldErrors(value: unknown): value is FieldErrors {
   return (
-    typeof body === 'object' &&
-    body !== null &&
-    Object.values(body).every((messages) => Array.isArray(messages))
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((messages) => Array.isArray(messages))
   );
 }
 
 function describeFailure(status: number, body: unknown): string {
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    'detail' in body &&
-    typeof body.detail === 'string'
-  ) {
-    return body.detail;
-  }
-  return `The server answered ${status}.`;
+  const detail = readProperty(body, 'detail');
+  return typeof detail === 'string' ? detail : `The server answered ${status}.`;
 }

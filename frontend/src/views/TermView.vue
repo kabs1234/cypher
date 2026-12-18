@@ -4,18 +4,21 @@ import { RouterLink, useRouter } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
 import { terms } from '@/api/resources';
+import { useAuth } from '@/auth/useAuth';
 import LoadState from '@/components/LoadState.vue';
+import SaveButton from '@/components/SaveButton.vue';
 import TermDetail from '@/components/TermDetail.vue';
 import { useAsync } from '@/composables/useAsync';
 
 const props = defineProps<{ id: number }>();
 
 const router = useRouter();
+const { isStaff } = useAuth();
 const deleteError = ref<string>();
 const { data, error, isLoading, reload } = useAsync(() => terms.get(props.id));
 
 async function deleteTerm(name: string): Promise<void> {
-  const message = `Delete ${name}? Every reference to it on every track is deleted too.`;
+  const message = `Delete ${name}? Every annotation that uses it, on every track, is deleted too.`;
   if (!window.confirm(message)) {
     return;
   }
@@ -36,7 +39,10 @@ async function deleteTerm(name: string): Promise<void> {
   <LoadState :is-loading="isLoading" :error="error" @retry="reload">
     <div v-if="data" class="term-page">
       <TermDetail :term="data" heading-level="h1" />
-      <div class="term-actions">
+      <div>
+        <SaveButton :target="{ term: data.id }" label="term" />
+      </div>
+      <div v-if="isStaff" class="term-actions">
         <RouterLink
           :to="{ name: 'term-edit', params: { id: data.id } }"
           class="button"

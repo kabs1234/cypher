@@ -1,12 +1,34 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { albums } from '@/api/resources';
 import LoadState from '@/components/LoadState.vue';
+import Pager from '@/components/Pager.vue';
+import SearchSortBar from '@/components/SearchSortBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { useAsync } from '@/composables/useAsync';
+import { useQueryState } from '@/composables/useQueryState';
+import { formatAlbumByline } from '@/format';
 
-const { data, error, isLoading, reload } = useAsync(() => albums.list());
+const PAGE_SIZE = 20;
+const SORT_OPTIONS = [
+  { value: 'title', label: 'Title A–Z' },
+  { value: '-release_year', label: 'Newest release' },
+  { value: '-created_at', label: 'Recently added' },
+] as const;
+
+const query = useQueryState({ search: '', ordering: 'title', page: '1' });
+
+const { data, error, isLoading, reload } = useAsync(() =>
+  albums.list({
+    search: query.state.value.search,
+    ordering: query.state.value.ordering,
+    page: Number(query.state.value.page),
+  }),
+);
+
+watch(query.state, reload);
 </script>
 
 <template>
@@ -19,19 +41,28 @@ const { data, error, isLoading, reload } = useAsync(() => albums.list());
     </p>
   </section>
 
-  <LoadState :is-loading="isLoading" :error="error" @retry="reload">
-    <p v-if="!data?.length" class="empty">
-      No albums yet. Add one through the API at /api/albums/.
+  <SearchSortBar
+    label="Search albums and artists"
+    :search="query.state.value.search"
+    :ordering="query.state.value.ordering"
+    :options="SORT_OPTIONS"
+    @update:search="query.set({ search: $event })"
+    @update:ordering="query.set({ ordering: $event })"
+  />
+
+  <LoadState :is-loading="isLoading && !data" :error="error" @retry="reload">
+    <p v-if="!data?.count" class="empty">
+      No albums match. Log in and find a song to import it.
     </p>
     <ul v-else class="album-list" aria-label="Albums">
-      <li v-for="album in data" :key="album.id" class="album-row">
+      <li v-for="album in data?.results" :key="album.id" class="album-row">
         <RouterLink
           :to="{ name: 'album', params: { id: album.id } }"
           class="album-link"
         >
           <span class="album-title">{{ album.title }}</span>
           <span class="album-byline">
-            {{ album.artist_name }}, {{ album.release_year }}
+            {{ formatAlbumByline(album) }}
           </span>
         </RouterLink>
         <p class="album-status">
@@ -40,6 +71,12 @@ const { data, error, isLoading, reload } = useAsync(() => albums.list());
         </p>
       </li>
     </ul>
+    <Pager
+      :page="Number(query.state.value.page)"
+      :count="data?.count ?? 0"
+      :page-size="PAGE_SIZE"
+      @change="query.set({ page: String($event) })"
+    />
   </LoadState>
 </template>
 

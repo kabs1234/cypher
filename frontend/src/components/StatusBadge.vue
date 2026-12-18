@@ -5,12 +5,12 @@ defineProps<{ status: Status }>();
 </script>
 
 <template>
-  <span v-if="status === 'verified'" class="status status-verified">
-    Verified
+  <span v-if="status === 'reviewed'" class="status status-reviewed">
+    Reviewed
   </span>
-  <span v-else class="status status-draft">
+  <span v-else class="status status-ai">
     <span class="status-swatch" aria-hidden="true"></span>
-    Unverified draft
+    AI-generated
   </span>
 </template>
 
@@ -29,13 +29,13 @@ defineProps<{ status: Status }>();
   white-space: nowrap;
 }
 
-.status-verified {
+.status-reviewed {
   padding-left: 0.6rem;
   background: var(--ink);
   color: var(--paper);
 }
 
-.status-draft {
+.status-ai {
   background: var(--surface);
 }
 

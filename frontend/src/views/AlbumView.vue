@@ -2,14 +2,14 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
-import { albums, references, tracks } from '@/api/resources';
-import type { Reference } from '@/api/types';
+import { albums, tracks } from '@/api/resources';
 import LoadState from '@/components/LoadState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import {
+  formatAlbumByline,
   formatDuration,
-  formatReferenceCount,
+  formatTrackAnnotations,
   splitParagraphs,
 } from '@/format';
 
@@ -20,12 +20,11 @@ const LEAD_PATTERN = /^([A-Z][A-Za-z ]{2,24}):\s+(.*)$/s;
 const props = defineProps<{ id: number }>();
 
 const page = useAsync(async () => {
-  const [album, albumTracks, allReferences] = await Promise.all([
+  const [album, albumTracks] = await Promise.all([
     albums.get(props.id),
-    tracks.list({ album: props.id }),
-    references.list(),
+    tracks.listAll({ album: props.id }),
   ]);
-  return { album, albumTracks, allReferences };
+  return { album, albumTracks };
 });
 
 const paragraphs = computed(() =>
@@ -35,14 +34,6 @@ const paragraphs = computed(() =>
 function splitLead(paragraph: string): Paragraph {
   const match = LEAD_PATTERN.exec(paragraph);
   return match ? { lead: match[1], body: match[2] ?? '' } : { body: paragraph };
-}
-
-function countReferences(
-  allReferences: ReadonlyArray<Reference>,
-  trackId: number,
-): number {
-  return allReferences.filter((reference) => reference.track === trackId)
-    .length;
 }
 </script>
 
@@ -57,8 +48,7 @@ function countReferences(
         <p class="album-byline">
           <RouterLink to="/">Albums</RouterLink>
           <span aria-hidden="true"> / </span>
-          {{ page.data.value.album.artist_name }},
-          {{ page.data.value.album.release_year }}
+          {{ formatAlbumByline(page.data.value.album) }}
         </p>
         <h1 class="album-title">{{ page.data.value.album.title }}</h1>
       </header>
@@ -94,11 +84,7 @@ function countReferences(
                   {{ formatDuration(track.duration_seconds) }}
                 </span>
                 <span class="track-count">
-                  {{
-                    formatReferenceCount(
-                      countReferences(page.data.value.allReferences, track.id),
-                    )
-                  }}
+                  {{ formatTrackAnnotations(track) }}
                 </span>
               </RouterLink>
             </li>

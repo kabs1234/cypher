@@ -1,39 +1,71 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import { getErrorMessage } from '@/api/client';
-import { references, terms, tracks } from '@/api/resources';
-import type { Reference, Term } from '@/api/types';
+import { generateAnnotations, getLyrics } from '@/api/lyrics';
+import { references, tracks } from '@/api/resources';
+import type { AnnotationStatus, Reference, Track } from '@/api/types';
+import { useAuth } from '@/auth/useAuth';
 import LoadState from '@/components/LoadState.vue';
-import ReferenceForm from '@/components/ReferenceForm.vue';
+import LyricSheet from '@/components/LyricSheet.vue';
+import SaveButton from '@/components/SaveButton.vue';
 import TermDetail from '@/components/TermDetail.vue';
 import TrackTimeline from '@/components/TrackTimeline.vue';
 import TypeTag from '@/components/TypeTag.vue';
 import { useAsync } from '@/composables/useAsync';
 import { formatDuration, formatReferenceCount } from '@/format';
 
+const POLL_INTERVAL_MS = 3000;
+const ACTIVE_STATUSES: ReadonlyArray<AnnotationStatus> = ['queued', 'running'];
+
 const props = defineProps<{ id: number }>();
 
 const route = useRoute();
 const router = useRouter();
-const isAdding = ref(false);
+const { isStaff, isAuthenticated } = useAuth();
 const deleteError = ref<string>();
+const generateError = ref<string>();
+const isRequesting = ref(false);
+const liveTrack = shallowRef<Track>();
+let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+const lyrics = useAsync(() => getLyrics(props.id));
 
 const page = useAsync(async () => {
-  const [track, trackReferences, allTerms] = await Promise.all([
+  const [track, trackReferences] = await Promise.all([
     tracks.get(props.id),
-    references.list({ track: props.id }),
-    terms.list(),
+    references.listAll({ track: props.id }),
   ]);
-  const albumTracks = await tracks.list({ album: track.album });
+  const albumTracks = await tracks.listAll({ album: track.album });
   return {
     track,
     albumTracks,
-    allTerms,
     trackReferences: sortByTime(trackReferences),
   };
 });
+
+const annotationStatus = computed<AnnotationStatus | undefined>(
+  () =>
+    liveTrack.value?.annotation_status ??
+    page.data.value?.track.annotation_status,
+);
+
+const isGenerating = computed(() => isActiveStatus(annotationStatus.value));
+
+const canGenerate = computed(
+  () =>
+    isAuthenticated.value &&
+    (annotationStatus.value === 'none' ||
+      annotationStatus.value === 'failed' ||
+      (annotationStatus.value === 'done' && isStaff.value)),
+);
+
+const failureReason = computed(
+  () => liveTrack.value?.annotation_error ?? page.data.value?.track.annotation_error,
+);
+
+const lyricLines = computed(() => lyrics.data.value?.lines ?? []);
 
 const orderedReferences = computed(
   () => page.data.value?.trackReferences ?? [],
@@ -46,14 +78,10 @@ const selectedReference = computed(() =>
   }),
 );
 
-const selectedTerm = computed(() =>
-  page.data.value?.allTerms.find(
-    (term) => term.id === selectedReference.value?.term,
-  ),
-);
+const selectedTerm = computed(() => selectedReference.value?.term_detail);
 
-const draftTermCount = computed(() =>
-  countDraftTerms(orderedReferences.value, page.data.value?.allTerms ?? []),
+const unreviewedTermCount = computed(() =>
+  countUnreviewedTerms(orderedReferences.value),
 );
 
 const longestWordLength = computed(() =>
@@ -71,6 +99,46 @@ const neighbours = computed(() => {
   return { previous: albumTracks[index - 1], next: albumTracks[index + 1] };
 });
 
+watch(annotationStatus, schedulePoll, { immediate: true });
+
+onBeforeUnmount(() => clearTimeout(pollTimer));
+
+function isActiveStatus(status: AnnotationStatus | undefined): boolean {
+  return status !== undefined && ACTIVE_STATUSES.includes(status);
+}
+
+function schedulePoll(status: AnnotationStatus | undefined): void {
+  clearTimeout(pollTimer);
+  if (isActiveStatus(status)) {
+    pollTimer = setTimeout(pollTrack, POLL_INTERVAL_MS);
+  }
+}
+
+async function pollTrack(): Promise<void> {
+  try {
+    const track = await tracks.get(props.id);
+    liveTrack.value = track;
+    if (!isActiveStatus(track.annotation_status)) {
+      await page.reload();
+    }
+  } catch (failure: unknown) {
+    generateError.value = getErrorMessage(failure);
+  }
+}
+
+async function requestGeneration(): Promise<void> {
+  isRequesting.value = true;
+  generateError.value = undefined;
+  try {
+    await generateAnnotations(props.id);
+    liveTrack.value = await tracks.get(props.id);
+  } catch (failure: unknown) {
+    generateError.value = getErrorMessage(failure);
+  } finally {
+    isRequesting.value = false;
+  }
+}
+
 function selectMoment(seconds: number): void {
   void router.replace({ query: { at: seconds } });
 }
@@ -79,12 +147,6 @@ function selectReference(reference: Reference): void {
   void router.replace({
     query: { at: reference.timestamp_seconds, ref: reference.id },
   });
-}
-
-async function handleSaved(reference: Reference): Promise<void> {
-  isAdding.value = false;
-  await page.reload();
-  selectReference(reference);
 }
 
 async function deleteReference(reference: Reference): Promise<void> {
@@ -127,14 +189,11 @@ function findSelectedReference(
   return byId ?? bySeconds ?? list[0];
 }
 
-function countDraftTerms(
-  list: ReadonlyArray<Reference>,
-  allTerms: ReadonlyArray<Term>,
-): number {
-  const termIds = new Set(list.map((reference) => reference.term));
-  return allTerms.filter(
-    (term) => termIds.has(term.id) && term.status === 'draft',
-  ).length;
+function countUnreviewedTerms(list: ReadonlyArray<Reference>): number {
+  const unreviewed = list
+    .filter((reference) => reference.term_detail.status === 'ai_generated')
+    .map((reference) => reference.term);
+  return new Set(unreviewed).size;
 }
 
 function isSameMoment(reference: Reference): boolean {
@@ -159,8 +218,11 @@ function isSameMoment(reference: Reference): boolean {
             {{ page.data.value.track.album_title }}
           </RouterLink>
           <span aria-hidden="true"> / </span>
-          Track {{ page.data.value.track.track_number }} of
-          {{ page.data.value.albumTracks.length }}
+          <template v-if="page.data.value.track.track_number !== null">
+            Track {{ page.data.value.track.track_number }} of
+            {{ page.data.value.albumTracks.length }}
+          </template>
+          <template v-else>{{ page.data.value.track.artist_name }}</template>
         </p>
         <h1
           class="track-title"
@@ -168,6 +230,9 @@ function isSameMoment(reference: Reference): boolean {
         >
           {{ page.data.value.track.title }}
         </h1>
+        <div class="track-save">
+          <SaveButton :target="{ track: page.data.value.track.id }" label="track" />
+        </div>
         <p class="track-facts">
           {{ formatDuration(page.data.value.track.duration_seconds) }} long,
           {{ formatReferenceCount(orderedReferences.length).toLowerCase() }}
@@ -177,13 +242,43 @@ function isSameMoment(reference: Reference): boolean {
       <p class="caution" role="note">
         <span class="caution-stripe" aria-hidden="true"></span>
         <span>
-          Timestamps are approximate.
-          <template v-if="draftTermCount">
-            {{ draftTermCount }} of the terms on this track are unverified
-            drafts.
+          Explanations are written by AI and can be wrong.
+          <template v-if="unreviewedTermCount">
+            {{ unreviewedTermCount }} of the terms on this track are
+            AI-generated and not yet reviewed.
           </template>
         </span>
       </p>
+
+      <section class="generation" aria-live="polite">
+        <p v-if="isGenerating" class="generation-status">
+          Generating annotations… this usually takes about a minute.
+        </p>
+        <template v-else>
+          <p v-if="annotationStatus === 'failed'" class="generation-error">
+            Generating failed{{ failureReason ? `: ${failureReason}` : '.' }}
+          </p>
+          <button
+            v-if="canGenerate"
+            type="button"
+            class="button"
+            :disabled="isRequesting"
+            @click="requestGeneration"
+          >
+            {{ annotationStatus === 'done' ? 'Regenerate annotations' : 'Generate annotations' }}
+          </button>
+          <RouterLink
+            v-else-if="!isAuthenticated && annotationStatus !== 'done'"
+            :to="{ name: 'login', query: { next: route.fullPath } }"
+            class="button button-quiet"
+          >
+            Log in to generate annotations
+          </RouterLink>
+        </template>
+        <p v-if="generateError" class="generation-error" role="alert">
+          {{ generateError }}
+        </p>
+      </section>
 
       <section class="timeline-section" aria-label="Timeline">
         <TrackTimeline
@@ -194,33 +289,34 @@ function isSameMoment(reference: Reference): boolean {
           @select="selectMoment"
         />
         <p v-else class="empty">
-          Nothing on this track is explained yet. Add the first reference below.
+          Nothing on this track is explained yet.
         </p>
       </section>
 
       <div class="track-layout">
         <section class="moments" aria-labelledby="moments-title">
           <div class="moments-head">
-            <h2 id="moments-title" class="section-title">References</h2>
-            <button
-              v-if="!isAdding"
-              type="button"
-              class="button button-quiet"
-              @click="isAdding = true"
-            >
-              Add reference
-            </button>
+            <h2 id="moments-title" class="section-title">
+              {{ lyricLines.length ? 'Lyrics' : 'References' }}
+            </h2>
           </div>
 
-          <ReferenceForm
-            v-if="isAdding"
-            :track="page.data.value.track"
-            :terms="page.data.value.allTerms"
-            @saved="handleSaved"
-            @cancel="isAdding = false"
-          />
+          <p v-if="lyrics.isLoading.value" class="empty">Loading lyrics…</p>
+          <p v-else-if="lyrics.data.value?.is_instrumental" class="empty">
+            This track is instrumental.
+          </p>
+          <p v-else-if="lyrics.error.value" class="empty">
+            Lyrics unavailable: {{ lyrics.error.value }}
+          </p>
 
-          <ol class="moment-list">
+          <LyricSheet
+            v-if="lyricLines.length"
+            :lines="lyricLines"
+            :references="orderedReferences"
+            :selected-reference-id="selectedReference?.id"
+            @select="selectReference"
+          />
+          <ol v-else class="moment-list">
             <li v-for="reference in orderedReferences" :key="reference.id">
               <button
                 type="button"
@@ -249,10 +345,16 @@ function isSameMoment(reference: Reference): boolean {
         >
           <div class="panel-moment">
             <p class="panel-time">At {{ selectedReference.timestamp }}</p>
+            <p v-if="selectedReference.quote" class="panel-quote">
+              “{{ selectedReference.quote }}”
+            </p>
             <p class="panel-note">{{ selectedReference.context_note }}</p>
           </div>
           <TermDetail :key="selectedTerm.id" :term="selectedTerm" />
-          <div class="panel-actions">
+          <div>
+            <SaveButton :target="{ term: selectedTerm.id }" label="term" />
+          </div>
+          <div v-if="isStaff" class="panel-actions">
             <RouterLink
               :to="{ name: 'term-edit', params: { id: selectedTerm.id } }"
               class="button button-quiet"
@@ -334,6 +436,29 @@ function isSameMoment(reference: Reference): boolean {
   height: 1rem;
   border-radius: 3px;
   background: var(--hatch);
+}
+
+.generation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.generation-status {
+  font-weight: 600;
+}
+
+.generation-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.panel-quote {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1.125rem;
 }
 
 .timeline-section {

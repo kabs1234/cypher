@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router';
+import { RouterLink, RouterView, useRouter } from 'vue-router';
+
+import { useAuth } from '@/auth/useAuth';
+
+const router = useRouter();
+const { user, isAuthenticated, signOut } = useAuth();
+
+async function logOut(): Promise<void> {
+  await signOut();
+  await router.push({ name: 'albums' });
+}
 </script>
 
 <template>
@@ -13,6 +23,43 @@ import { RouterLink, RouterView } from 'vue-router';
       <RouterLink to="/terms" class="masthead-link" active-class="is-current"
         >Terms</RouterLink
       >
+      <template v-if="isAuthenticated">
+        <RouterLink
+          :to="{ name: 'import' }"
+          class="masthead-link"
+          active-class="is-current"
+          >Find a song</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'collections' }"
+          class="masthead-link"
+          active-class="is-current"
+          >Collections</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'account' }"
+          class="masthead-link"
+          active-class="is-current"
+          >{{ user?.username }}</RouterLink
+        >
+        <button type="button" class="masthead-link masthead-button" @click="logOut">
+          Log out
+        </button>
+      </template>
+      <template v-else>
+        <RouterLink
+          :to="{ name: 'login' }"
+          class="masthead-link"
+          active-class="is-current"
+          >Log in</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'signup' }"
+          class="masthead-link"
+          active-class="is-current"
+          >Sign up</RouterLink
+        >
+      </template>
     </nav>
   </header>
   <main id="main" class="page">
@@ -45,7 +92,17 @@ import { RouterLink, RouterView } from 'vue-router';
 
 .masthead-nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-4);
+}
+
+.masthead-button {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  cursor: pointer;
 }
 
 .masthead-link {

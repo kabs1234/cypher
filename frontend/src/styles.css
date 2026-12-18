@@ -170,6 +170,61 @@ textarea {
   font-weight: 600;
 }
 
+.auth-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 30rem;
+}
+
+.auth-title {
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+
+.auth-lead {
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.chip {
+  --chip-color: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.8rem;
+  border: 2px solid var(--chip-color);
+  border-radius: 999px;
+  color: var(--chip-color);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(input:checked) {
+  background: var(--chip-color);
+  color: var(--paper);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

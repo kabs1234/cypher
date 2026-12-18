@@ -1,64 +1,41 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { reactive } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 
-import {
-  getErrorMessage,
-  getFieldErrors,
-  type FieldErrors,
-} from '@/api/client';
 import { terms } from '@/api/resources';
 import { STATUSES, TERM_TYPES, type TermPayload } from '@/api/types';
+import FormErrors from '@/components/FormErrors.vue';
 import FormField from '@/components/FormField.vue';
 import LoadState from '@/components/LoadState.vue';
 import { useAsync } from '@/composables/useAsync';
+import { useSubmit } from '@/composables/useSubmit';
 import { STATUS_LABELS, TERM_TYPE_LABELS } from '@/format';
 
-const EMPTY_TERM: TermPayload = {
+const props = defineProps<{ id: number }>();
+
+const router = useRouter();
+const form = reactive<TermPayload>({
   name: '',
   type: 'other',
   explanation: '',
   explanation_ru: '',
   sources: '',
-  status: 'draft',
+  status: 'ai_generated',
   notes: '',
-};
-
-const props = defineProps<{ id?: number }>();
-
-const router = useRouter();
-const form = reactive<TermPayload>({ ...EMPTY_TERM });
-const errors = ref<FieldErrors>({});
-const formError = ref<string>();
-const isSaving = ref(false);
+});
+const { errors, formError, isSaving, submit } = useSubmit();
 
 const existing = useAsync(async () => {
-  if (props.id === undefined) {
-    return undefined;
-  }
   const term = await terms.get(props.id);
   Object.assign(form, pickPayload(term));
   return term;
 });
 
-async function save(): Promise<void> {
-  isSaving.value = true;
-  errors.value = {};
-  formError.value = undefined;
-  try {
-    const saved =
-      props.id === undefined
-        ? await terms.create(form)
-        : await terms.update(props.id, form);
+function save(): Promise<void> {
+  return submit(async () => {
+    const saved = await terms.update(props.id, form);
     await router.push({ name: 'term', params: { id: saved.id } });
-  } catch (failure: unknown) {
-    errors.value = getFieldErrors(failure);
-    formError.value = Object.keys(errors.value).length
-      ? undefined
-      : getErrorMessage(failure);
-  } finally {
-    isSaving.value = false;
-  }
+  });
 }
 
 function pickPayload(term: TermPayload): TermPayload {
@@ -78,22 +55,12 @@ function pickPayload(term: TermPayload): TermPayload {
     @retry="existing.reload"
   >
     <form class="term-form" novalidate @submit.prevent="save">
-      <h1 class="term-form-title">
-        {{
-          existing.data.value ? `Edit ${existing.data.value.name}` : 'New term'
-        }}
-      </h1>
+      <h1 class="term-form-title">Edit {{ existing.data.value?.name }}</h1>
+      <p class="term-form-lead">
+        The AI wrote this term. Fix what it got wrong, then mark it Reviewed.
+      </p>
 
-      <ul
-        v-if="errors.non_field_errors || formError"
-        class="form-errors"
-        role="alert"
-      >
-        <li v-for="message in errors.non_field_errors" :key="message">
-          {{ message }}
-        </li>
-        <li v-if="formError">{{ formError }}</li>
-      </ul>
+      <FormErrors :errors="errors" :form-error="formError" />
 
       <FormField id="term-name" label="Name" :errors="errors.name">
         <input
@@ -168,14 +135,10 @@ function pickPayload(term: TermPayload): TermPayload {
 
       <div class="term-form-actions">
         <button type="submit" class="button" :disabled="isSaving">
-          {{ id === undefined ? 'Create term' : 'Save changes' }}
+          Save changes
         </button>
         <RouterLink
-          :to="
-            id === undefined
-              ? { name: 'terms' }
-              : { name: 'term', params: { id } }
-          "
+          :to="{ name: 'term', params: { id } }"
           class="button button-quiet"
         >
           Cancel
@@ -203,6 +166,10 @@ function pickPayload(term: TermPayload): TermPayload {
   font-weight: 800;
   font-stretch: 118%;
   letter-spacing: -0.02em;
+}
+
+.term-form-lead {
+  color: var(--muted);
 }
 
 .term-form-row {

@@ -14,7 +14,7 @@ const props = defineProps<{
   headingLevel?: 'h1' | 'h2' | 'h3';
 }>();
 
-const appearances = useAsync(() => references.list({ term: props.term.id }));
+const appearances = useAsync(() => references.listAll({ term: props.term.id }));
 const sources = computed(() => splitSources(props.term.sources));
 </script>
 

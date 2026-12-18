@@ -1,54 +1,63 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 
 import { terms } from '@/api/resources';
 import { STATUSES, TERM_TYPES, type Status, type TermType } from '@/api/types';
 import LoadState from '@/components/LoadState.vue';
+import Pager from '@/components/Pager.vue';
+import SearchSortBar from '@/components/SearchSortBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import TypeTag from '@/components/TypeTag.vue';
 import { useAsync } from '@/composables/useAsync';
+import { useQueryState } from '@/composables/useQueryState';
 import { TERM_TYPE_LABELS } from '@/format';
 
 const ALL = '';
+const PAGE_SIZE = 20;
+const SORT_OPTIONS = [
+  { value: 'name', label: 'Name A–Z' },
+  { value: '-name', label: 'Name Z–A' },
+  { value: '-created_at', label: 'Newest first' },
+] as const;
 
 const STATUS_FILTER_LABELS: Readonly<Record<Status, string>> = {
-  draft: 'Unverified drafts',
-  verified: 'Verified',
+  ai_generated: 'AI-generated',
+  reviewed: 'Reviewed',
 };
 
-const route = useRoute();
-const router = useRouter();
+const query = useQueryState({
+  type: ALL,
+  status: ALL,
+  search: '',
+  ordering: 'name',
+  page: '1',
+});
 
 const typeFilter = computed<TermType | typeof ALL>({
-  get: () => readChoice(route.query.type, TERM_TYPES) ?? ALL,
-  set: (type) => updateQuery({ type }),
+  get: () => readChoice(query.state.value.type, TERM_TYPES) ?? ALL,
+  set: (type) => query.set({ type }),
 });
 
 const statusFilter = computed<Status | typeof ALL>({
-  get: () => readChoice(route.query.status, STATUSES) ?? ALL,
-  set: (status) => updateQuery({ status }),
+  get: () => readChoice(query.state.value.status, STATUSES) ?? ALL,
+  set: (status) => query.set({ status }),
 });
 
 const { data, error, isLoading, reload } = useAsync(() =>
   terms.list({
     type: typeFilter.value || undefined,
     status: statusFilter.value || undefined,
+    search: query.state.value.search,
+    ordering: query.state.value.ordering,
+    page: Number(query.state.value.page),
   }),
 );
 
-watch([typeFilter, statusFilter], reload);
-
-function updateQuery(change: Readonly<Record<string, string>>): void {
-  const query = { ...route.query, ...change };
-  const cleaned = Object.fromEntries(
-    Object.entries(query).filter(([, value]) => value !== ALL),
-  );
-  void router.replace({ query: cleaned });
-}
+watch(query.state, reload);
 
 function readChoice<TChoice extends string>(
-  value: unknown,
+  value: string,
   choices: ReadonlyArray<TChoice>,
 ): TChoice | undefined {
   return choices.find((choice) => choice === value);
@@ -58,8 +67,16 @@ function readChoice<TChoice extends string>(
 <template>
   <header class="terms-header">
     <h1 class="terms-title">Terms</h1>
-    <RouterLink :to="{ name: 'term-new' }" class="button">Add term</RouterLink>
   </header>
+
+  <SearchSortBar
+    label="Search terms and explanations"
+    :search="query.state.value.search"
+    :ordering="query.state.value.ordering"
+    :options="SORT_OPTIONS"
+    @update:search="query.set({ search: $event })"
+    @update:ordering="query.set({ ordering: $event })"
+  />
 
   <div class="filters">
     <fieldset class="filter">
@@ -99,13 +116,13 @@ function readChoice<TChoice extends string>(
 
   <LoadState :is-loading="isLoading && !data" :error="error" @retry="reload">
     <p class="result-count" role="status">
-      {{ data?.length ?? 0 }} {{ data?.length === 1 ? 'term' : 'terms' }}
+      {{ data?.count ?? 0 }} {{ data?.count === 1 ? 'term' : 'terms' }}
     </p>
-    <p v-if="!data?.length" class="empty">
-      No terms match these filters. Choose another type or status.
+    <p v-if="!data?.count" class="empty">
+      No terms match. Try another search, type or status.
     </p>
     <ul v-else class="term-list" :class="{ 'is-refreshing': isLoading }">
-      <li v-for="term in data" :key="term.id" class="term-row">
+      <li v-for="term in data?.results" :key="term.id" class="term-row">
         <div class="term-row-head">
           <RouterLink
             :to="{ name: 'term', params: { id: term.id } }"
@@ -119,6 +136,12 @@ function readChoice<TChoice extends string>(
         <p class="term-row-explanation">{{ term.explanation }}</p>
       </li>
     </ul>
+    <Pager
+      :page="Number(query.state.value.page)"
+      :count="data?.count ?? 0"
+      :page-size="PAGE_SIZE"
+      @change="query.set({ page: String($event) })"
+    />
   </LoadState>
 </template>
 
@@ -164,35 +187,9 @@ function readChoice<TChoice extends string>(
   font-weight: 700;
 }
 
-.chip {
-  --chip-color: var(--ink);
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.3rem 0.8rem;
-  border: 2px solid var(--chip-color);
-  border-radius: 999px;
-  color: var(--chip-color);
-  font-weight: 600;
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
 
-.chip input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
 
-.chip:has(input:checked) {
-  background: var(--chip-color);
-  color: var(--paper);
-}
 
-.chip:has(input:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
 
 .result-count {
   padding: var(--space-4) 0 var(--space-2);

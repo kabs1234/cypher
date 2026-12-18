@@ -9,8 +9,31 @@ export const TERM_TYPES = [
 ] as const;
 export type TermType = (typeof TERM_TYPES)[number];
 
-export const STATUSES = ['draft', 'verified'] as const;
+export const STATUSES = ['ai_generated', 'reviewed'] as const;
 export type Status = (typeof STATUSES)[number];
+
+export const ANNOTATION_STATUSES = [
+  'none',
+  'queued',
+  'running',
+  'done',
+  'failed',
+] as const;
+export type AnnotationStatus = (typeof ANNOTATION_STATUSES)[number];
+
+export type Page<TItem> = {
+  readonly count: number;
+  readonly next: string | null;
+  readonly previous: string | null;
+  readonly results: ReadonlyArray<TItem>;
+};
+
+export type ListQuery = {
+  readonly search?: string;
+  readonly ordering?: string;
+  readonly page?: number;
+  readonly page_size?: number;
+};
 
 type Stored = {
   readonly id: number;
@@ -18,22 +41,36 @@ type Stored = {
   readonly updated_at: string;
 };
 
+export type User = {
+  readonly id: number;
+  readonly username: string;
+  readonly email: string;
+  readonly is_staff: boolean;
+  readonly date_joined: string;
+};
+
 export type AlbumPayload = {
   readonly title: string;
-  readonly release_year: number;
+  readonly release_year: number | null;
   readonly artist: number;
   readonly overview: string;
   readonly overview_status: Status;
 };
 export type Album = Stored & AlbumPayload & { readonly artist_name: string };
 
-export type TrackPayload = {
+export type Track = Stored & {
   readonly title: string;
   readonly album: number;
-  readonly track_number: number;
+  readonly album_title: string;
+  readonly artist: number;
+  readonly artist_name: string;
+  readonly track_number: number | null;
   readonly duration_seconds: number;
+  readonly lrclib_id: number | null;
+  readonly annotation_status: AnnotationStatus;
+  readonly annotation_error: string | null;
+  readonly reference_count: number;
 };
-export type Track = Stored & TrackPayload & { readonly album_title: string };
 
 export type TermPayload = {
   readonly name: string;
@@ -46,24 +83,31 @@ export type TermPayload = {
 };
 export type Term = Stored & TermPayload;
 
-export type ReferencePayload = {
+export type Reference = Stored & {
   readonly track: number;
+  readonly track_title: string;
   readonly term: number;
+  readonly term_name: string;
+  readonly term_type: TermType;
+  readonly term_detail: Term;
   readonly timestamp_seconds: number;
+  readonly timestamp: string;
   readonly context_note: string;
+  readonly line_index: number | null;
+  readonly quote: string;
 };
-export type Reference = Stored &
-  ReferencePayload & {
-    readonly track_title: string;
-    readonly term_name: string;
-    readonly term_type: TermType;
-    readonly timestamp: string;
-  };
 
-export type AlbumFilter = { readonly artist?: number };
-export type TrackFilter = { readonly album?: number };
-export type TermFilter = { readonly type?: TermType; readonly status?: Status };
-export type ReferenceFilter = {
+export type AlbumFilter = ListQuery & { readonly artist?: number };
+export type TrackFilter = ListQuery & {
+  readonly album?: number;
+  readonly artist?: number;
+  readonly annotation_status?: AnnotationStatus;
+};
+export type TermFilter = ListQuery & {
+  readonly type?: TermType;
+  readonly status?: Status;
+};
+export type ReferenceFilter = ListQuery & {
   readonly track?: number;
   readonly term?: number;
 };
