@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "catalog",
     "accounts",
     "library",
+    "annotations",
 ]
 
 MIDDLEWARE = [
@@ -94,6 +95,8 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "config.exceptions.error_shape_handler",
     "DEFAULT_THROTTLE_RATES": {"ai": "20/day"},
 }
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Cypher API",

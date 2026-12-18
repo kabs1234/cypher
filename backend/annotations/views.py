@@ -1,0 +1,145 @@
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import status
+from rest_framework.exceptions import APIException, NotFound, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from catalog.models import Track
+from catalog.serializers import TrackSerializer
+
+from .importer import ensure_lyrics, import_lrclib_record
+from .jobs import GenerationConflict, NotGeneratable, annotatable_lines, enqueue_generation
+from .lrc import parse_lrc
+from .lrclib import LrclibUnavailable, get_lrclib_client
+from .models import Lyrics
+from .serializers import (
+    GenerationJobSerializer,
+    ImportRequestSerializer,
+    LyricsSerializer,
+    SearchResultSerializer,
+)
+from .throttles import AiThrottle
+
+NO_LYRICS = "No lyrics found for this track."
+NO_RECORD = "LRCLIB has no song with this id."
+QUERY_REQUIRED = "Send a search query in q."
+
+
+class LyricsServiceUnavailable(APIException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The lyrics service is unavailable."
+
+
+class GenerationNotConfigured(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "AI generation isn't configured."
+
+
+class Conflict(APIException):
+    status_code = status.HTTP_409_CONFLICT
+
+
+class Unprocessable(APIException):
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
+def load_lyrics(track: Track) -> Lyrics:
+    try:
+        lyrics = ensure_lyrics(track, get_lrclib_client())
+    except LrclibUnavailable as error:
+        raise LyricsServiceUnavailable() from error
+    if lyrics is None:
+        raise NotFound(NO_LYRICS)
+    return lyrics
+
+
+class LyricsView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: LyricsSerializer})
+    def get(self, request: Request, pk: int) -> Response:
+        lyrics = load_lyrics(get_object_or_404(Track, pk=pk))
+        payload = {
+            "is_instrumental": lyrics.is_instrumental,
+            "has_synced": bool(parse_lrc(lyrics.synced_lrc)),
+            "lines": [line._asdict() for line in annotatable_lines(lyrics)],
+        }
+        return Response(payload)
+
+
+class LrclibSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("q", OpenApiTypes.STR, required=True)],
+        responses={200: SearchResultSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        query = request.query_params.get("q", "").strip()
+        if not query:
+            raise ValidationError({"q": [QUERY_REQUIRED]})
+        try:
+            records = get_lrclib_client().search(query)
+        except LrclibUnavailable as error:
+            raise LyricsServiceUnavailable() from error
+        imported = dict(
+            Track.objects.filter(lrclib_id__in=[record.id for record in records]).values_list("lrclib_id", "id")
+        )
+        results = [
+            {
+                "lrclib_id": record.id,
+                "track": record.track,
+                "artist": record.artist,
+                "album": record.album,
+                "duration_seconds": record.duration_seconds,
+                "has_synced": bool(record.synced),
+                "already_imported_track_id": imported.get(record.id),
+            }
+            for record in records
+        ]
+        return Response(results)
+
+
+class TrackImportView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AiThrottle]
+    throttle_scope = "ai"
+
+    @extend_schema(request=ImportRequestSerializer, responses={200: TrackSerializer, 201: TrackSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = ImportRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            record = get_lrclib_client().get(serializer.validated_data["lrclib_id"])
+        except LrclibUnavailable as error:
+            raise LyricsServiceUnavailable() from error
+        if record is None:
+            raise NotFound(NO_RECORD)
+        track, created = import_lrclib_record(record)
+        code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        return Response(TrackSerializer(track).data, status=code)
+
+
+class GenerateView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AiThrottle]
+    throttle_scope = "ai"
+
+    @extend_schema(request=None, responses={202: GenerationJobSerializer})
+    def post(self, request: Request, pk: int) -> Response:
+        if not settings.ANTHROPIC_API_KEY:
+            raise GenerationNotConfigured()
+        track = get_object_or_404(Track, pk=pk)
+        lyrics = load_lyrics(track)
+        try:
+            job = enqueue_generation(track, lyrics, request.user)
+        except GenerationConflict as error:
+            raise Conflict(str(error)) from error
+        except NotGeneratable as error:
+            raise Unprocessable(str(error)) from error
+        return Response(GenerationJobSerializer(job).data, status=status.HTTP_202_ACCEPTED)

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from .models import (
     Album,
+    AnnotationStatus,
     Artist,
     Term,
     Track,
@@ -40,6 +41,7 @@ class TrackSerializer(serializers.ModelSerializer):
     album_title = serializers.CharField(source="album.title", read_only=True)
     artist = serializers.IntegerField(source="album.artist_id", read_only=True)
     artist_name = serializers.CharField(source="album.artist.name", read_only=True)
+    annotation_error = serializers.SerializerMethodField()
 
     class Meta:
         model = Track
@@ -54,9 +56,16 @@ class TrackSerializer(serializers.ModelSerializer):
             "duration_seconds",
             "lrclib_id",
             "annotation_status",
+            "annotation_error",
             *TIMESTAMP_FIELDS,
         ]
         read_only_fields = ["lrclib_id", "annotation_status"]
+
+    def get_annotation_error(self, track: Track) -> str | None:
+        if track.annotation_status != AnnotationStatus.FAILED:
+            return None
+        latest_job = track.jobs.order_by("-created_at").first()
+        return None if latest_job is None else latest_job.error
 
 
 class TermSerializer(serializers.ModelSerializer):
