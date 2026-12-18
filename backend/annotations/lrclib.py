@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -9,6 +10,7 @@ TIMEOUT_SECONDS = 10
 MAX_SEARCH_RESULTS = 20
 HTTP_NOT_FOUND = 404
 HTTP_SERVER_ERROR = 500
+LEADING_TRACK_NUMBER = re.compile(r"^\d{1,2}\s*[-.)]\s+")
 
 
 class LrclibUnavailable(Exception):
@@ -79,16 +81,26 @@ class LrclibClient:
 
 
 def to_record(item: dict) -> LrclibRecord:
+    artist = item["artistName"].strip()
     return LrclibRecord(
         id=item["id"],
-        track=item["trackName"],
-        artist=item["artistName"],
-        album=item.get("albumName") or "",
+        track=tidy_track_title(item["trackName"], artist),
+        artist=artist,
+        album=strip_artist_prefix(item.get("albumName") or "", artist),
         duration_seconds=round(item.get("duration") or 0),
         plain=item.get("plainLyrics") or "",
         synced=item.get("syncedLyrics") or "",
         instrumental=bool(item.get("instrumental")),
     )
+
+
+def tidy_track_title(title: str, artist: str) -> str:
+    return strip_artist_prefix(LEADING_TRACK_NUMBER.sub("", title.strip()), artist)
+
+
+def strip_artist_prefix(name: str, artist: str) -> str:
+    prefix = re.compile(rf"^{re.escape(artist)}\s*[-–—]\s*", re.IGNORECASE)
+    return prefix.sub("", name.strip()) if artist else name.strip()
 
 
 def get_lrclib_client() -> LrclibClient:

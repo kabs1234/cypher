@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -124,6 +124,28 @@ class AnnotationApiTests(APITestCase):
 
         self.assertEqual(response.data[0]["already_imported_track_id"], self.track.id)
         self.assertEqual(response.data[0]["lrclib_id"], 7)
+
+    def test_search_merges_uploads_of_the_same_song(self) -> None:
+        self.fake.search = lambda query: [
+            RECORD,
+            replace(RECORD, id=8, album="Kendrick Lamar Videos"),
+            replace(RECORD, id=9, track="Dna"),
+            replace(RECORD, id=10, track="DNA. (Remix)", artist="Someone Else"),
+        ]
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get("/api/lrclib/search/?q=dna")
+
+        self.assertEqual([item["lrclib_id"] for item in response.data], [7, 10])
+
+    def test_search_recognises_a_track_already_in_cypher_by_name(self) -> None:
+        Track.objects.filter(pk=self.track.pk).update(lrclib_id=None)
+        self.fake.search = lambda query: [replace(RECORD, id=555)]
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get("/api/lrclib/search/?q=dna")
+
+        self.assertEqual(response.data[0]["already_imported_track_id"], self.track.id)
 
     def test_import_twice_returns_created_then_existing(self) -> None:
         self.track.delete()

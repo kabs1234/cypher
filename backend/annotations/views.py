@@ -15,7 +15,7 @@ from catalog.serializers import TrackSerializer
 from .importer import ensure_lyrics, import_lrclib_record
 from .jobs import GenerationConflict, NotGeneratable, annotatable_lines, enqueue_generation
 from .lrc import parse_lrc
-from .lrclib import LrclibUnavailable, get_lrclib_client
+from .lrclib import LrclibRecord, LrclibUnavailable, get_lrclib_client
 from .models import Lyrics
 from .serializers import (
     GenerationJobSerializer,
@@ -87,22 +87,44 @@ class LrclibSearchView(APIView):
             records = get_lrclib_client().search(query)
         except LrclibUnavailable as error:
             raise LyricsServiceUnavailable() from error
-        imported = dict(
-            Track.objects.filter(lrclib_id__in=[record.id for record in records]).values_list("lrclib_id", "id")
-        )
-        results = [
-            {
-                "lrclib_id": record.id,
-                "track": record.track,
-                "artist": record.artist,
-                "album": record.album,
-                "duration_seconds": record.duration_seconds,
-                "has_synced": bool(record.synced),
-                "already_imported_track_id": imported.get(record.id),
-            }
-            for record in records
-        ]
-        return Response(results)
+        unique_records = drop_duplicate_uploads(records)
+        return Response([describe_result(record) for record in unique_records])
+
+
+def drop_duplicate_uploads(records: list[LrclibRecord]) -> list[LrclibRecord]:
+    best: dict[tuple[str, str], LrclibRecord] = {}
+    for record in records:
+        key = record_key(record)
+        if key not in best or (record.synced and not best[key].synced):
+            best[key] = record
+    return list(best.values())
+
+
+def record_key(record: LrclibRecord) -> tuple[str, str]:
+    return (comparable_name(record.artist), comparable_name(record.track))
+
+
+def comparable_name(name: str) -> str:
+    return "".join(character for character in name.casefold() if character.isalnum())
+
+
+def describe_result(record: LrclibRecord) -> dict:
+    return {
+        "lrclib_id": record.id,
+        "track": record.track,
+        "artist": record.artist,
+        "album": record.album,
+        "duration_seconds": record.duration_seconds,
+        "has_synced": bool(record.synced),
+        "already_imported_track_id": find_existing_track_id(record),
+    }
+
+
+def find_existing_track_id(record: LrclibRecord) -> int | None:
+    by_id = Track.objects.filter(lrclib_id=record.id)
+    by_name = Track.objects.filter(title__iexact=record.track, album__artist__name__iexact=record.artist)
+    match = by_id.first() or by_name.first()
+    return None if match is None else match.id
 
 
 class TrackImportView(APIView):

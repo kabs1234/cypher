@@ -82,3 +82,25 @@ class LrclibClientTests(SimpleTestCase):
         found = client.get(42)
 
         self.assertEqual((found.plain, found.synced, found.album), ("", "", ""))
+
+
+class TidyNamesTests(SimpleTestCase):
+    def record_named(self, track: str, album: str) -> dict:
+        return {**RECORD, "trackName": track, "albumName": album}
+
+    def test_leading_track_number_and_artist_prefix_are_removed(self) -> None:
+        client = LrclibClient(FakeSession([FakeResponse(200, self.record_named("07 - Alright", "Kendrick Lamar - To Pimp A Butterfly"))]))
+
+        found = client.get(42)
+
+        self.assertEqual((found.track, found.album), ("Alright", "To Pimp A Butterfly"))
+
+    def test_artist_prefix_in_track_title_is_removed(self) -> None:
+        client = LrclibClient(FakeSession([FakeResponse(200, self.record_named("Kendrick Lamar - HUMBLE.", "DAMN."))]))
+
+        self.assertEqual(client.get(42).track, "HUMBLE.")
+
+    def test_titles_that_start_with_numbers_are_kept(self) -> None:
+        client = LrclibClient(FakeSession([FakeResponse(200, self.record_named("99 Problems", "The Black Album"))]))
+
+        self.assertEqual(client.get(42).track, "99 Problems")
