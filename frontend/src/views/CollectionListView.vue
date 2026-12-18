@@ -127,9 +127,9 @@ async function removeCollection(collection: Collection): Promise<void> {
         <p class="collection-meta">
           {{ collection.item_count }}
           {{ collection.item_count === 1 ? 'item' : 'items' }}
-          <template v-if="collection.description">
-            · {{ collection.description }}
-          </template>
+        </p>
+        <p v-if="collection.description" class="collection-description">
+          {{ collection.description }}
         </p>
         <button
           v-if="!collection.is_default"
@@ -160,11 +160,19 @@ async function removeCollection(collection: Collection): Promise<void> {
 }
 
 .new-collection {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--space-4);
   padding-bottom: var(--space-6);
+}
+
+.new-collection > :deep(.field) {
+  flex: 1 1 14rem;
+}
+
+.new-collection > .form-errors {
+  flex-basis: 100%;
 }
 
 .collection-list {
@@ -193,9 +201,14 @@ async function removeCollection(collection: Collection): Promise<void> {
   color: var(--muted);
 }
 
+.collection-description {
+  grid-column: 1;
+  font-family: var(--font-reading);
+}
+
 .collection-row .button {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
 }
 
 .delete-error {

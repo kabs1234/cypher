@@ -161,7 +161,7 @@ async function removeFromCollection(item: CollectionItem): Promise<void> {
                 {{ item.track_detail.title }}
               </RouterLink>
               <p class="item-meta">
-                Track · {{ item.track_detail.artist_name }} ·
+                Track by {{ item.track_detail.artist_name }},
                 {{ formatDuration(item.track_detail.duration_seconds) }}
               </p>
             </template>

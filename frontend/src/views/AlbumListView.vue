@@ -36,8 +36,8 @@ watch(query.state, reload);
     <h1 class="intro-title">Hear what the track is talking about.</h1>
     <p class="intro-text reading">
       Hip-hop is full of people, places, events, brands and faith that a
-      listener from elsewhere may not know. Pick an album, read the briefing,
-      then follow each track moment by moment.
+      listener from elsewhere may not know. Open a track to read its lyrics
+      with those references explained, in English and Russian.
     </p>
   </section>
 
@@ -60,12 +60,16 @@ watch(query.state, reload);
           :to="{ name: 'album', params: { id: album.id } }"
           class="album-link"
         >
-          <span class="album-title">{{ album.title }}</span>
+          <span
+            class="album-title"
+            :style="{ '--title-length': Math.max(album.title.length, 4) }"
+            >{{ album.title }}</span
+          >
           <span class="album-byline">
             {{ formatAlbumByline(album) }}
           </span>
         </RouterLink>
-        <p class="album-status">
+        <p v-if="album.overview" class="album-status">
           Briefing
           <StatusBadge :status="album.overview_status" />
         </p>
@@ -95,6 +99,7 @@ watch(query.state, reload);
 }
 
 .album-list {
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -118,11 +123,12 @@ watch(query.state, reload);
 }
 
 .album-title {
-  font-size: clamp(3rem, 11vw, 7.5rem);
+  font-size: clamp(2.25rem, calc(110cqi / var(--title-length)), 7.5rem);
   font-weight: 800;
   font-stretch: 125%;
   line-height: 0.9;
   letter-spacing: -0.03em;
+  overflow-wrap: break-word;
 }
 
 .album-link:hover .album-title {

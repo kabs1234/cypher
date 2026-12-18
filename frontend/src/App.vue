@@ -66,7 +66,10 @@ async function logOut(): Promise<void> {
     <RouterView :key="$route.path" />
   </main>
   <footer class="colophon">
-    <p>Cypher explains context by track and timestamp. It stores no lyrics.</p>
+    <p>
+      Lyrics come from LRCLIB. Explanations are written by AI; editors correct
+      them and mark them reviewed.
+    </p>
   </footer>
 </template>
 
@@ -130,6 +133,22 @@ async function logOut(): Promise<void> {
   border-top: 1px solid var(--rule);
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+@media (max-width: 40rem) {
+  .masthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .masthead-nav {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
 }
 
 .skip-link {
