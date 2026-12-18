@@ -19,6 +19,9 @@ Thumbs.db
 
 references/
 
+docs/superpowers/
+.superpowers/
+
 newman/
 
 spicetify/src/types/
