@@ -7,5 +7,8 @@ python manage.py migrate --noinput
 echo "==> Loading seed data (skipped if the database already has data)..."
 python manage.py seed
 
-echo "==> Starting Django server on 0.0.0.0:8000..."
-exec python manage.py runserver 0.0.0.0:8000
+echo "==> Collecting static files..."
+python manage.py collectstatic --noinput
+
+echo "==> Starting gunicorn on 0.0.0.0:8000..."
+exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60
