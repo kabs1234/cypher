@@ -50,11 +50,47 @@ This is a study project. Lyrics come from [LRCLIB](https://lrclib.net), an open 
 
 Two models because the jobs differ: translating every line is long but simple, so the cheaper model with its larger free quota does it; breakdowns need judgment about wordplay and culture, so the stronger model does fewer, harder calls.
 
-Without `GEMINI_API_KEY`, generate answers `503 AI generation isn't configured`. Everything else works, including the seeded album, which ships with its breakdowns.
+Without `GEMINI_API_KEY`, generate answers `503 AI generation isn't configured`. Everything else works, including the seeded album: DNA., YAH. and FEEL. ship with breakdowns, and five tracks ship with phrase notes.
 
-The free Gemini tier is enough for this. Grounding with Google Search isn't included in the free tier, so Gemini writes from its own knowledge and the source check above catches made-up links. Free daily limits are small and differ per model and project (check yours in AI Studio). When the quota runs out, the job fails with "Gemini's free quota is used up for now" and can be retried the next day.
+The free Gemini tier is enough for this. Grounding with Google Search isn't included in the free tier, so Gemini writes from its own knowledge and the source check above catches made-up links. Free daily limits are small and differ per model and project (check yours in AI Studio). When the quota runs out, the job fails with "Gemini's free quota is used up for now" and can be retried the next day. When Google answers that a model is overloaded (503), the request is retried once after 60 seconds before the step fails with "Gemini is busy right now". Only one retry, because failed attempts still count against the free daily request limit.
 
-On the first start the backend applies migrations and seeds Kendrick Lamar's *DAMN.* (its tracks with their LRCLIB ids, plus the glossary terms, phrases and breakdowns in the seed file).
+## Architecture
+
+```
+ browser / Postman / Spotify
+            |
+            | http://localhost:8080
+            v
+ +----------------------- network: cypher-net -------------------------+
+ |                                                                     |
+ |  frontend (nginx)  --/api/-->  backend (gunicorn, :8000)  --+       |
+ |  serves the Vue app            Django + DRF                 |       |
+ |                                                             v       |
+ |                     worker  ----------------------------->  db      |
+ |                     manage.py run_worker                 postgres:16 |
+ |                     polls GenerationJob, calls Gemini     (pgdata)   |
+ |                     and LRCLIB                                       |
+ +---------------------------------------------------------------------+
+```
+
+- **backend**: custom image (`backend/Dockerfile`, `python:3.12-slim`, non-root user). `entrypoint.sh` applies migrations, seeds the database if it is empty, collects static files (served by WhiteNoise), then starts gunicorn. It has a healthcheck on `/api/`.
+- **worker**: the same image, started with `python manage.py run_worker`. It waits for the backend to be healthy (so migrations have run), requeues jobs a crash left `running`, then claims queued jobs one at a time with `SELECT … FOR UPDATE SKIP LOCKED`.
+- **db**: `postgres:16` with a `pg_isready` healthcheck. Its port is not published; only the backend and worker reach it, at host `db`.
+- **frontend**: nginx serving the built Vue app and proxying `/api/` to the backend, so the browser sees one origin and Django needs no CORS settings.
+- **pgdata**: a named volume. `docker compose down` keeps it; `docker compose down -v` deletes it.
+
+## Run it
+
+Requirements: Docker Desktop (or Docker Engine) with Compose v2.
+
+```bash
+git clone <repo-url> cypher
+cd cypher
+cp .env.example .env        # set real values; GEMINI_API_KEY is optional
+docker compose up --build
+```
+
+On the first start the backend applies migrations and seeds Kendrick Lamar's *DAMN.*: its 14 tracks with their LRCLIB ids, plus the glossary terms, phrases and breakdowns in the seed file.
 
 | URL | What |
 |---|---|
@@ -112,7 +148,7 @@ npx newman run postman/cypher.postman_collection.json -e postman/cypher.postman_
 
 Seed files live in `backend/catalog/seed_data/`, one JSON file per album, with each track's LRCLIB id but no lyrics. `python manage.py seed` loads them only when the database is empty.
 
-A seed file carries the album's glossary terms, phrases and breakdowns, but never line translations. A full translation of a song's lyrics is a derivative of the lyrics, which this repository doesn't hold, so translations live only in a running database: an admin presses **Translate** on a track to make them. Seeded tracks start with `breakdown_status` done and `translation_status` none.
+A seed file carries the album's glossary terms, phrases and breakdowns, but never line translations. A full translation of a song's lyrics is a derivative of the lyrics, which this repository doesn't hold, so translations live only in a running database: an admin presses **Translate** on a track to make them. Seeded tracks that have breakdowns start with `breakdown_status` done; the rest start at none. Every seeded track starts with `translation_status` none.
 
 `python manage.py export_seed --album <id> --output <file>` writes an album's current breakdowns and phrases back into that format, so an edited album can be shipped as the new seed.
 
