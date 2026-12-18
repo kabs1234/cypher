@@ -128,7 +128,7 @@ The full endpoint reference is in [docs/API.md](docs/API.md). The API authentica
 2. walks through the catalog, staff-only edits, lyrics and import, collections and error cases
 3. deletes what it created, including that user
 
-Staff-only requests need a superuser: create one, then put its credentials in the environment's `admin_username` / `admin_password`.
+Staff-only requests need a superuser: create one, then put its credentials in the environment's `admin_username` / `admin_password`. Without them those 10 requests are skipped, so a plain run still passes (49 requests).
 
 ```bash
 npx newman run postman/cypher.postman_collection.json -e postman/cypher.postman_environment.json
