@@ -27,7 +27,7 @@ def load_album_file(seed_file: Path) -> Album:
     data = json.loads(seed_file.read_text(encoding="utf-8"))
     artist = get_or_create_artist(data["artist"])
     album = Album.objects.create(artist=artist, **data["album"])
-    explained_numbers = {item["track_number"] for item in [*data.get("passages", []), *data.get("phrases", [])]}
+    explained_numbers = {passage["track_number"] for passage in data.get("passages", [])}
     tracks_by_number = {
         track["track_number"]: Track.objects.create(
             album=album, breakdown_status=seeded_status(track["track_number"], explained_numbers), **track

@@ -273,6 +273,11 @@ class SeedFileTests(TestCase):
 
         self.assertEqual(album.tracks.get().breakdown_status, "none")
 
+    def test_seed_marks_phrase_notes_alone_as_no_breakdown(self) -> None:
+        album = self.load({**SEED_ALBUM, "passages": []})
+
+        self.assertEqual(album.tracks.get().breakdown_status, "none")
+
     def test_seed_runs_full_clean_on_phrases(self) -> None:
         broken = {**SEED_ALBUM, "phrases": [{**SEED_ALBUM["phrases"][0], "note": "", "term": None}]}
 
