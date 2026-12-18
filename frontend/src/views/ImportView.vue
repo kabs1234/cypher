@@ -76,34 +76,48 @@ async function importResult(result: LrclibResult): Promise<void> {
     Nothing found. Try the title and the artist together.
   </p>
 
-  <ul v-if="results.length" class="result-list">
-    <li v-for="result in results" :key="result.lrclib_id" class="result-row">
-      <div class="result-main">
-        <p class="result-title">{{ result.track }}</p>
-        <p class="result-meta">
-          {{ result.artist }}<template v-if="result.album"> · {{ result.album }}</template>
-          · {{ formatDuration(result.duration_seconds) }}
-          <span v-if="result.has_synced" class="result-synced">synced</span>
-        </p>
-      </div>
-      <RouterLink
-        v-if="result.already_imported_track_id !== null"
-        :to="{ name: 'track', params: { id: result.already_imported_track_id } }"
-        class="button button-quiet"
-      >
-        Open
-      </RouterLink>
-      <button
-        v-else
-        type="button"
-        class="button"
-        :disabled="importingId !== undefined"
-        @click="importResult(result)"
-      >
-        {{ importingId === result.lrclib_id ? 'Importing…' : 'Import' }}
-      </button>
-    </li>
-  </ul>
+  <table v-if="results.length" class="results">
+    <thead>
+      <tr>
+        <th scope="col">Song</th>
+        <th scope="col">Artist</th>
+        <th scope="col">Album</th>
+        <th scope="col" class="results-number">Length</th>
+        <th scope="col"><span class="visually-hidden">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="result in results" :key="result.lrclib_id">
+        <th scope="row" class="results-song">
+          {{ result.track }}
+          <span v-if="!result.has_synced" class="results-note">no timing</span>
+        </th>
+        <td>{{ result.artist }}</td>
+        <td :class="{ 'results-missing': !result.album }">
+          {{ result.album || 'Single' }}
+        </td>
+        <td class="results-number">{{ formatDuration(result.duration_seconds) }}</td>
+        <td class="results-action">
+          <RouterLink
+            v-if="result.already_imported_track_id !== null"
+            :to="{ name: 'track', params: { id: result.already_imported_track_id } }"
+            class="button button-quiet"
+          >
+            Open
+          </RouterLink>
+          <button
+            v-else
+            type="button"
+            class="button"
+            :disabled="importingId !== undefined"
+            @click="importResult(result)"
+          >
+            {{ importingId === result.lrclib_id ? 'Importing…' : 'Import' }}
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </template>
 
 <style scoped>
@@ -137,39 +151,97 @@ async function importResult(result: LrclibResult): Promise<void> {
   background: var(--surface);
 }
 
-.result-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.results {
+  width: 100%;
+  border-collapse: collapse;
   border-top: 3px solid var(--ink);
 }
 
-.result-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) 0;
+.results th,
+.results td {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
   border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: middle;
 }
 
-.result-title {
-  font-size: 1.25rem;
+.results thead th {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.results-song {
+  font-size: 1.125rem;
   font-weight: 800;
 }
 
-.result-meta {
+.results-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.results-missing {
   color: var(--muted);
 }
 
-.result-synced {
-  margin-left: var(--space-2);
-  padding: 0 0.5rem;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
+.results-number {
+  white-space: nowrap;
+}
+
+.results .results-number {
+  text-align: right;
+}
+
+.results-action {
+  width: 1%;
+  padding-right: 0;
+  text-align: right;
+}
+
+.results-action .button {
+  justify-content: center;
+  min-width: 6.5rem;
+}
+
+@media (max-width: 40rem) {
+  .results thead {
+    display: none;
+  }
+
+  .results tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .results th,
+  .results td {
+    padding: 0;
+    border: 0;
+  }
+
+  .results-song,
+  .results tr > td:nth-child(2),
+  .results tr > td:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .results-action {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    width: auto;
+  }
+
+  .results .results-number {
+    display: none;
+  }
 }
 
 .import-error {
