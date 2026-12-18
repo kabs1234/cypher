@@ -9,6 +9,7 @@ import { buildMoments, countMomentItems, findActiveMoment, type Moment } from '.
 import { createLiveCard, type LiveCard } from './ui/card';
 import { openMomentPanel } from './ui/panel';
 import { formatExplainedCount } from './ui/parts';
+import { wait } from './wait';
 
 type TrackContext = {
   readonly track: Track;
@@ -16,6 +17,7 @@ type TrackContext = {
 };
 
 const MILLISECONDS_PER_SECOND = 1000;
+const TRACK_POLL_MILLISECONDS = 300;
 const IDLE_LABEL = 'Cypher: nothing explained for this track';
 const UNREACHABLE_LABEL =
   'Cypher: the API at localhost:8080 is not reachable. Start it with docker compose up.';
@@ -51,7 +53,19 @@ export class CypherSession {
     Spicetify.Player.addEventListener('onprogress', (event) => {
       this.handleProgress(event?.data ?? Spicetify.Player.getProgress());
     });
-    void this.loadCurrentTrack();
+    void this.loadOnceTrackIsKnown();
+  }
+
+  private async loadOnceTrackIsKnown(): Promise<void> {
+    while (!Spicetify.Player.data?.item) {
+      if (this.loadCount > 0) {
+        return;
+      }
+      await wait(TRACK_POLL_MILLISECONDS);
+    }
+    if (this.loadCount === 0) {
+      await this.loadCurrentTrack();
+    }
   }
 
   private async loadCurrentTrack(): Promise<void> {

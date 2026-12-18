@@ -1,5 +1,6 @@
 import { CypherSession } from './session';
 import { injectStyles } from './ui/styles';
+import { wait } from './wait';
 
 const POLL_INTERVAL_MILLISECONDS = 300;
 
@@ -20,8 +21,4 @@ function isSpicetifyReady(): boolean {
     Boolean(Spicetify.Playbar?.Button) &&
     Boolean(Spicetify.PopupModal?.display)
   );
-}
-
-function wait(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
