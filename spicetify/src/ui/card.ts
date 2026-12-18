@@ -94,6 +94,6 @@ function hasDraftTerm(
   termsById: ReadonlyMap<number, Term>,
 ): boolean {
   return moment.references.some(
-    (reference) => termsById.get(reference.term)?.status === 'draft',
+    (reference) => termsById.get(reference.term)?.status === 'ai_generated',
   );
 }

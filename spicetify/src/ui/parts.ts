@@ -20,10 +20,10 @@ export function createTypeTag(type: TermType): HTMLSpanElement {
 }
 
 export function createStatusBadge(status: Status): HTMLSpanElement {
-  if (status === 'verified') {
+  if (status === 'reviewed') {
     return createElement('span', {
       className: 'cypher-status cypher-status-verified',
-      text: 'Verified',
+      text: 'Reviewed',
     });
   }
   return createElement('span', {
@@ -33,7 +33,7 @@ export function createStatusBadge(status: Status): HTMLSpanElement {
         className: 'cypher-hatch',
         attributes: { 'aria-hidden': 'true' },
       }),
-      'Unverified draft',
+      'AI-generated',
     ],
   });
 }
