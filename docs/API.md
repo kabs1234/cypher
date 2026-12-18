@@ -1,395 +1,217 @@
 # Cypher API reference
 
-Base URL: `http://localhost:8000/api/`
+Base URL: `http://localhost:8080/api` through nginx, or `http://localhost:8000/api` straight to the backend. Interactive docs: `/api/docs/` (Swagger UI); schema: `/api/schema/`.
 
-- Requests and responses are JSON. Send `Content-Type: application/json` with every request that has a body.
-- No authentication: the API is open (`AllowAny`).
-- Lists are not paginated: a list endpoint returns a plain JSON array.
-- Foreign keys are written as ids (`"artist": 1`). Reads return the id plus a readable name next to it (`"artist_name": "Kendrick Lamar"`).
-- Every object has read-only `id`, `created_at` and `updated_at`.
-- Interactive docs: Swagger UI at `/api/docs/`, OpenAPI 3 schema at `/api/schema/`.
+## Authentication
 
-Examples below are real responses from a freshly seeded database (`docker compose down -v && docker compose up --build`). Timestamps are shortened.
+Token authentication. Sign up or log in to get a token, then send it on every request:
+
+```
+Authorization: Token 9944b09199c62bcf9418ad846dd0e4bbdfc6ee4b
+```
+
+There are three kinds of caller:
+
+| Caller | Can |
+|---|---|
+| Guest | Read albums, tracks, lyrics, terms and references |
+| User | Everything a guest can, plus search LRCLIB, import songs, generate annotations, manage own collections and account |
+| Staff (`is_staff`, made with `createsuperuser`) | Everything a user can, plus create, edit and delete catalog data, and regenerate annotated tracks |
+
+A token that is no longer valid (after logout, password change or account deletion) gets `401` on every request, public ones included. Drop it and retry as a guest.
+
+## Conventions
+
+- **Pagination**: every list returns `{"count", "next", "previous", "results"}`. Use `?page=` (from 1) and `?page_size=` (default 20, max 100).
+- **Search and sort**: `?search=` matches the fields listed per resource; `?ordering=field` or `?ordering=-field` for descending.
+- **Errors**: every error body is `{"detail": "..."}`. Validation errors add `"errors": {field: [messages]}`, and errors that don't belong to one field go under `non_field_errors`:
+
+```json
+{"detail": "Invalid input.", "errors": {"password": ["This password is too common."]}}
+```
 
 ## Status codes
 
 | Code | When |
 |---|---|
-| `200 OK` | Successful GET, PUT or PATCH |
-| `201 Created` | Successful POST. The body is the created object |
-| `204 No Content` | Successful DELETE. Empty body |
-| `400 Bad Request` | Validation failed: missing or invalid field, timestamp out of range, duplicate, unknown foreign-key id, or invalid filter value. The body maps each field to its error messages |
-| `404 Not Found` | No object with that id |
+| 200 | Read or update succeeded; import of a song that was already imported |
+| 201 | Created (signup, import of a new song, collection, item, staff catalog writes) |
+| 202 | Generation job queued |
+| 204 | Deleted, or logged out |
+| 400 | Validation failed, unknown filter value, duplicate item, deleting the Favorites collection |
+| 401 | No token, or the token is invalid, on an endpoint that needs one |
+| 403 | Logged in but not staff, on a staff-only write |
+| 404 | Not found, including another user's collection |
+| 409 | Generation already running for the track, or the track is already annotated (non-staff) |
+| 422 | The track has no lyrics to annotate (instrumental or empty) |
+| 429 | More than 20 imports or generations in a day (users; staff are exempt) |
+| 502 | LRCLIB could not be reached |
+| 503 | AI generation isn't configured (`ANTHROPIC_API_KEY` is empty) |
 
 ## Endpoints at a glance
 
-Every resource has the same six operations.
+| Method | Path | Who | What |
+|---|---|---|---|
+| POST | `/auth/signup/` | guest | Create an account, get a token |
+| POST | `/auth/login/` | guest | Get a token |
+| POST | `/auth/logout/` | user | Delete the current token |
+| GET, PATCH | `/auth/me/` | user | Read or change username and email |
+| DELETE | `/auth/me/` | user | Delete the account (needs the password) |
+| POST | `/auth/password/` | user | Change password, get a new token |
+| GET | `/artists/`, `/artists/{id}/` | anyone | List, read |
+| POST, PUT, PATCH, DELETE | `/artists/…` | staff | Write |
+| GET | `/albums/`, `/albums/{id}/` | anyone | List, read |
+| POST, PUT, PATCH, DELETE | `/albums/…` | staff | Write |
+| GET | `/tracks/`, `/tracks/{id}/` | anyone | List, read |
+| POST, PUT, PATCH, DELETE | `/tracks/…` | staff | Write |
+| GET | `/tracks/{id}/lyrics/` | anyone | Lyric lines (fetched from LRCLIB once) |
+| POST | `/tracks/{id}/generate/` | user | Queue AI annotation |
+| POST | `/tracks/import/` | user | Import a song from LRCLIB |
+| GET | `/lrclib/search/?q=` | user | Search LRCLIB |
+| GET | `/terms/`, `/terms/{id}/` | anyone | List, read |
+| POST, PUT, PATCH, DELETE | `/terms/…` | staff | Write (e.g. mark reviewed) |
+| GET | `/references/`, `/references/{id}/` | anyone | List, read |
+| POST, PUT, PATCH, DELETE | `/references/…` | staff | Write |
+| GET, POST | `/collections/` | user | Own collections |
+| GET, PATCH, PUT, DELETE | `/collections/{id}/` | owner | One collection |
+| GET, POST | `/collections/{id}/items/` | owner | Saved items |
+| DELETE | `/collections/{id}/items/{item_id}/` | owner | Remove an item |
+| GET | `/saved/?track=` or `?term=` | user | Which own collections hold this item |
 
-| Method | URL | Action | Success | Errors |
-|---|---|---|---|---|
-| GET | `/api/{resource}/` | List all (supports filters) | 200 | 400 (bad filter value) |
-| POST | `/api/{resource}/` | Create | 201 | 400 |
-| GET | `/api/{resource}/{id}/` | Retrieve one | 200 | 404 |
-| PUT | `/api/{resource}/{id}/` | Replace (send all required fields) | 200 | 400, 404 |
-| PATCH | `/api/{resource}/{id}/` | Partial update (send only changed fields) | 200 | 400, 404 |
-| DELETE | `/api/{resource}/{id}/` | Delete | 204 | 404 |
+## Auth: `/api/auth/`
 
-`{resource}` is one of `artists`, `albums`, `tracks`, `terms` or `references`.
+**Sign up**: `POST /auth/signup/`
 
-| Resource | Query params on the list endpoint |
-|---|---|
-| `/api/artists/` | none |
-| `/api/albums/` | `artist` (artist id) |
-| `/api/tracks/` | `album` (album id) |
-| `/api/terms/` | `type`, `status` (can be combined) |
-| `/api/references/` | `track` (track id), `term` (term id) |
+```json
+{"username": "ann", "email": "ann@example.com", "password": "listen-to-damn-2017"}
+```
 
-Deleting cascades: deleting an artist deletes its albums, deleting an album deletes its tracks, and deleting a track or a term deletes its references.
+`email` is optional. The password goes through Django's validators (length, common passwords, numeric only, too similar to the username). Answers `201`:
 
----
+```json
+{"token": "9944b0…", "user": {"id": 3, "username": "ann", "email": "ann@example.com", "is_staff": false, "date_joined": "2026-12-18T18:44:43Z"}}
+```
+
+The new user automatically gets a collection named "Favorites".
+
+**Log in**: `POST /auth/login/` `{"username", "password"}` → `200` with the same shape. Wrong credentials → `400` with `"Wrong username or password."`.
+
+**Log out**: `POST /auth/logout/` → `204`. The token stops working.
+
+**Me**: `GET /auth/me/` → the user. `PATCH /auth/me/` `{"username"?, "email"?}` → the updated user. `DELETE /auth/me/` with `{"password"}` → `204`; a wrong password → `400` on `password`.
+
+**Change password**: `POST /auth/password/` `{"current_password", "new_password"}` → `200 {"token": "<new>"}`. All old tokens stop working. A wrong current password → `400` on `current_password`.
 
 ## Artists: `/api/artists/`
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `name` | string (max 200) | yes | unique |
-| `city_region` | string (max 200) | no | |
-| `active_since` | integer (year) | yes | |
-| `bio` | string | no | |
-
-**GET `/api/artists/1/`** → `200`
-
-```json
-{
-  "id": 1,
-  "name": "Kendrick Lamar",
-  "city_region": "Compton, California",
-  "active_since": 2003,
-  "bio": "Rapper from Compton, California, signed to Top Dawg Entertainment. Studio albums include Section.80 (2011), good kid, m.A.A.d city (2012), To Pimp a Butterfly (2015) and DAMN. (2017).",
-  "created_at": "2026-10-30T15:30:18Z",
-  "updated_at": "2026-10-30T15:30:18Z"
-}
-```
-
-**POST `/api/artists/`** → `201` (response is the created object, same shape as above)
-
-```json
-{
-  "name": "SZA",
-  "city_region": "St. Louis, Missouri",
-  "active_since": 2012,
-  "bio": "Singer signed to Top Dawg Entertainment."
-}
-```
-
-**PUT `/api/artists/1/`** → `200`. Send every required field (`name`, `active_since`). Optional fields you leave out keep their stored value.
-
-```json
-{ "name": "Kendrick Lamar", "city_region": "Compton, CA", "active_since": 2003, "bio": "Updated bio." }
-```
-
-**PATCH `/api/artists/1/`** → `200`
-
-```json
-{ "bio": "Only this field changes." }
-```
-
-**DELETE `/api/artists/1/`** → `204`, empty body.
-
----
+Fields: `id`, `name` (unique), `city_region`, `active_since` (nullable), `bio`, `created_at`, `updated_at`.
+Search: `name`. Ordering: `name`, `active_since`.
 
 ## Albums: `/api/albums/`
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `title` | string (max 200) | yes | unique per artist |
-| `release_year` | integer | yes | |
-| `artist` | integer (artist id) | yes | |
-| `artist_name` | string | read-only | |
-| `overview` | string | no | album briefing for non-native listeners |
-| `overview_status` | `draft` \| `verified` | no | default `draft` |
+Fields: `id`, `title`, `release_year` (nullable), `artist` (id), `artist_name` (read-only), `overview`, `overview_status` (`ai_generated` / `reviewed`), timestamps. `(artist, title)` is unique.
+Filter: `artist`. Search: `title`, artist name. Ordering: `title`, `release_year`, `created_at`.
 
-Query params: `?artist=<id>`
-
-**GET `/api/albums/?artist=1`** → `200`
-
-```json
-[
-  {
-    "id": 1,
-    "title": "DAMN.",
-    "release_year": 2017,
-    "artist": 1,
-    "artist_name": "Kendrick Lamar",
-    "overview": "DAMN. is Kendrick Lamar's fourth studio album, released on April 14, 2017 by Top...",
-    "overview_status": "draft",
-    "created_at": "2026-10-30T15:30:18Z",
-    "updated_at": "2026-10-30T15:30:18Z"
-  }
-]
 ```
-
-**POST `/api/albums/`** → `201`
-
-```json
-{ "title": "To Pimp a Butterfly", "release_year": 2015, "artist": 1, "overview": "", "overview_status": "draft" }
+GET /api/albums/?search=damn&ordering=-release_year&page=1
 ```
-
-**PUT `/api/albums/1/`** → `200`
-
-```json
-{ "title": "DAMN.", "release_year": 2017, "artist": 1, "overview": "Rewritten briefing.", "overview_status": "draft" }
-```
-
-**PATCH `/api/albums/1/`** → `200`
-
-```json
-{ "overview_status": "verified" }
-```
-
-**DELETE `/api/albums/1/`** → `204` (also deletes its tracks and their references).
-
----
 
 ## Tracks: `/api/tracks/`
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `title` | string (max 200) | yes | |
-| `album` | integer (album id) | yes | |
-| `album_title` | string | read-only | |
-| `track_number` | integer ≥ 0 | yes | unique per album |
-| `duration_seconds` | integer ≥ 0 | yes | upper limit for reference timestamps |
+Fields: `id`, `title`, `album`, `album_title`, `artist`, `artist_name`, `track_number` (nullable for singles), `duration_seconds`, and these read-only fields:
+- `lrclib_id`
+- `annotation_status` (`none` / `queued` / `running` / `done` / `failed`)
+- `annotation_error` (the last job's error when the status is `failed`)
+- `reference_count`
 
-Query params: `?album=<id>`
+Filters: `album`, `artist`, `annotation_status`. Search: title, album title, artist name. Ordering: `title`, `created_at`, `duration_seconds`, `track_number`.
 
-**GET `/api/tracks/12/`** → `200`
+```
+GET /api/tracks/?album=1&ordering=track_number
+GET /api/tracks/?search=kendrick&annotation_status=done
+```
+
+**Lyrics**: `GET /api/tracks/{id}/lyrics/` (anyone). On the first call the backend fetches the lyrics from LRCLIB (by `lrclib_id`, or by artist, title, album and duration) and stores them. Later calls read the database.
 
 ```json
 {
-  "id": 12,
-  "title": "FEAR.",
-  "album": 1,
-  "album_title": "DAMN.",
-  "track_number": 12,
-  "duration_seconds": 460,
-  "created_at": "2026-10-30T15:30:18Z",
-  "updated_at": "2026-10-30T15:30:18Z"
+  "is_instrumental": false,
+  "has_synced": true,
+  "lines": [
+    {"index": 0, "seconds": 12.4, "text": "…"},
+    {"index": 1, "seconds": 15.9, "text": "…"}
+  ]
 }
 ```
 
-**POST `/api/tracks/`** → `201`
+`seconds` is `null` when LRCLIB has only plain lyrics. `404` when LRCLIB has nothing; `502` when it can't be reached.
 
-```json
-{ "title": "Bonus Track", "album": 1, "track_number": 15, "duration_seconds": 200 }
-```
+**Generate annotations**: `POST /api/tracks/{id}/generate/` (user, no body). Answers `202` with the job: `{"id", "status": "queued", "track", "error", "created_at", "started_at", "finished_at"}`. The track's `annotation_status` moves `queued` → `running` → `done` or `failed`; poll `GET /api/tracks/{id}/` to follow it.
 
-**PUT `/api/tracks/12/`** → `200`
+It answers with an error in these cases:
+- `409`: a job for the track is already queued or running, or the track is already `done` and the caller isn't staff (staff can regenerate, which replaces the track's annotations)
+- `422`: the track has no lyrics to annotate
+- `503`: no API key is configured
+- `429`: the user's daily limit is used up
 
-```json
-{ "title": "FEAR.", "album": 1, "track_number": 12, "duration_seconds": 461 }
-```
+**Import**: `POST /api/tracks/import/` `{"lrclib_id": 567910}` (user). It creates the artist, the album ("Singles" when LRCLIB has none) and the track, and stores the lyrics. Answers `201` with the track, or `200` with the existing track if that LRCLIB id was already imported. An unknown id → `404`.
 
-**PATCH `/api/tracks/12/`** → `200`
+## LRCLIB search: `/api/lrclib/search/?q=`
 
-```json
-{ "duration_seconds": 461 }
-```
-
-**DELETE `/api/tracks/12/`** → `204` (also deletes its references).
-
----
-
-## Terms: `/api/terms/`
-
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `name` | string (max 200) | yes | unique |
-| `type` | `slang` \| `person` \| `place` \| `event` \| `brand` \| `religion` \| `other` | yes | |
-| `explanation` | string | yes | plain English, B2 level |
-| `explanation_ru` | string | no | Russian explanation |
-| `sources` | string | yes | one or more URLs, one per line |
-| `status` | `draft` \| `verified` | no | default `draft` |
-| `notes` | string | no | e.g. "regional usage, disputed meaning" |
-
-Query params: `?type=<type>`, `?status=<status>`, or both. An unknown value returns `400`.
-
-**GET `/api/terms/14/`** → `200`
-
-```json
-{
-  "id": 14,
-  "name": "Book of Deuteronomy",
-  "type": "religion",
-  "explanation": "The fifth book of the Torah and of the Christian Old Testament. Chapter 28 lists blessings for obeying God and curses for disobeying. Carl Duckworth reads from it in his voicemail on FEAR.",
-  "explanation_ru": "",
-  "sources": "https://en.wikipedia.org/wiki/Book_of_Deuteronomy\nhttps://en.wikipedia.org/wiki/Fear_(Kendrick_Lamar_song)",
-  "status": "draft",
-  "notes": "Fear article cites Deuteronomy 28:28.",
-  "created_at": "2026-10-30T15:30:18Z",
-  "updated_at": "2026-10-30T15:30:18Z"
-}
-```
-
-**GET `/api/terms/?type=religion&status=draft`** → `200`. Returns ids 13 (Black Hebrew Israelites), 14 (Book of Deuteronomy) and 15 (Yahweh), each with the shape above.
-
-**POST `/api/terms/`** → `201`. `status` defaults to `draft` if omitted.
-
-```json
-{
-  "name": "Watts",
-  "type": "place",
-  "explanation": "A neighbourhood in South Los Angeles.",
-  "sources": "https://en.wikipedia.org/wiki/Watts,_Los_Angeles"
-}
-```
-
-**PUT `/api/terms/14/`** → `200`. Send `name`, `type`, `explanation` and `sources`.
-
-```json
-{
-  "name": "Book of Deuteronomy",
-  "type": "religion",
-  "explanation": "Rewritten explanation.",
-  "explanation_ru": "Пятая книга Торы.",
-  "sources": "https://en.wikipedia.org/wiki/Book_of_Deuteronomy",
-  "status": "draft",
-  "notes": ""
-}
-```
-
-**PATCH `/api/terms/14/`** → `200`
-
-```json
-{ "status": "verified" }
-```
-
-**DELETE `/api/terms/14/`** → `204` (also deletes its references).
-
----
-
-## References: `/api/references/`
-
-A reference links a term to a moment in a track.
-
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `track` | integer (track id) | yes | |
-| `track_title` | string | read-only | |
-| `term` | integer (term id) | yes | |
-| `term_name` | string | read-only | |
-| `term_type` | string | read-only | |
-| `timestamp_seconds` | integer | yes | `0` ≤ value ≤ the track's `duration_seconds` |
-| `timestamp` | string `m:ss` | read-only | formatted `timestamp_seconds` |
-| `context_note` | string (max 300) | yes | short note, no lyrics |
-
-`(track, term, timestamp_seconds)` must be unique.
-
-Query params: `?track=<id>`, `?term=<id>`
-
-**GET `/api/references/?track=12`** → `200` (first 2 of 6 shown)
+User only. `q` is required (`400` without it). Returns up to 20 results, unpaginated:
 
 ```json
 [
-  {
-    "id": 19,
-    "track": 12,
-    "track_title": "FEAR.",
-    "term": 16,
-    "term_name": "Carl Duckworth",
-    "term_type": "person",
-    "timestamp_seconds": 0,
-    "timestamp": "0:00",
-    "context_note": "The song opens with a voicemail from Lamar's cousin Carl.",
-    "created_at": "2026-10-30T15:30:18Z",
-    "updated_at": "2026-10-30T15:30:18Z"
-  },
-  {
-    "id": 20,
-    "track": 12,
-    "track_title": "FEAR.",
-    "term": 14,
-    "term_name": "Book of Deuteronomy",
-    "term_type": "religion",
-    "timestamp_seconds": 10,
-    "timestamp": "0:10",
-    "context_note": "In the voicemail Carl reads from Deuteronomy (cited as 28:28).",
-    "created_at": "2026-10-30T15:30:18Z",
-    "updated_at": "2026-10-30T15:30:18Z"
-  }
+  {"lrclib_id": 567910, "track": "DNA.", "artist": "Kendrick Lamar", "album": "DAMN.", "duration_seconds": 185, "has_synced": true, "already_imported_track_id": 2}
 ]
 ```
 
-**POST `/api/references/`** → `201`
+## Terms: `/api/terms/`
 
-```json
-{ "track": 12, "term": 1, "timestamp_seconds": 200, "context_note": "Compton again in the second section." }
+Fields: `id`, `name` (unique), `type`, `explanation`, `explanation_ru`, `sources` (one URL per line), `status` (`ai_generated` / `reviewed`), `notes`, timestamps.
+Filters: `type`, `status` (an unknown value → `400`). Search: name, explanation. Ordering: `name`, `created_at`.
+
+Terms are created by the AI. Staff correct them and mark them reviewed:
+
+```
+PATCH /api/terms/16/   {"status": "reviewed"}
 ```
 
-**PUT `/api/references/19/`** → `200`
+## References: `/api/references/`
 
-```json
-{ "track": 12, "term": 16, "timestamp_seconds": 2, "context_note": "Voicemail starts after a short pause." }
+A reference links a term to one moment of a track.
+
+Fields:
+- `id`, `track`, `track_title`, `term`, `term_name`, `term_type`
+- `term_detail`: the whole term, so a page needs no second request
+- `timestamp_seconds`, `timestamp` (`m:ss`)
+- `line_index`: the lyric line (nullable for older references)
+- `quote`: the phrase in that line, up to 120 characters
+- `context_note`: up to 300 characters
+- timestamps
+
+`timestamp_seconds` must be within the track's duration, and `(track, term, timestamp_seconds)` is unique.
+Filters: `track`, `term`. Ordering: `timestamp_seconds`.
+
+```
+GET /api/references/?track=2&ordering=timestamp_seconds&page_size=100
 ```
 
-**PATCH `/api/references/19/`** → `200`. The timestamp is checked against the track even when only the timestamp is sent.
+## Collections: `/api/collections/`
 
-```json
-{ "context_note": "Opening voicemail from cousin Carl." }
-```
+Only the caller's own collections. Anyone else's answer `404`.
 
-**DELETE `/api/references/19/`** → `204`.
+Fields: `id`, `name` (unique per user, up to 80), `description`, `is_default` (read-only), `item_count` (read-only), timestamps.
+Search: `name`. Ordering: `name`, `created_at`.
 
----
+- `POST /collections/` `{"name", "description"?}` → `201`.
+- `PATCH /collections/{id}/` renames or redescribes it.
+- `DELETE /collections/{id}/` → `204`, or `400` for the default "Favorites" collection.
 
-## Validation errors
+**Items**: `/api/collections/{id}/items/`
 
-All of these return `400 Bad Request`. The body maps each field (or `non_field_errors`) to a list of messages.
+- `GET` lists items (newest first, paginated). Each item is `{"id", "track", "term", "added_at", "track_detail", "term_detail"}`, and exactly one of track/term is set. Filter with `?kind=track` or `?kind=term`.
+- `POST` with `{"track": 2}` or `{"term": 16}` → `201`. Both or neither → `400`. Saving the same item twice → `400`.
+- `DELETE /collections/{id}/items/{item_id}/` → `204`.
 
-Timestamp past the end of the track (FEAR. lasts 460 seconds):
-
-```json
-// POST /api/references/  {"track": 12, "term": 16, "timestamp_seconds": 9999, "context_note": "x"}
-{ "timestamp_seconds": ["Timestamp must be between 0 and the track duration (460 seconds) for 'FEAR.'."] }
-```
-
-Negative timestamp:
-
-```json
-{ "timestamp_seconds": ["Ensure this value is greater than or equal to 0."] }
-```
-
-Duplicate reference (same track, term and timestamp):
-
-```json
-{ "non_field_errors": ["The fields track, term, timestamp_seconds must make a unique set."] }
-```
-
-Missing required fields:
-
-```json
-// POST /api/terms/  {"name": "Incomplete"}
-{
-  "type": ["This field is required."],
-  "explanation": ["This field is required."],
-  "sources": ["This field is required."]
-}
-```
-
-Unknown foreign-key id:
-
-```json
-{ "track": ["Invalid pk \"999999\" - object does not exist."] }
-```
-
-Invalid filter value (`GET /api/terms/?type=bogus`):
-
-```json
-{ "type": ["Select a valid choice. bogus is not one of the available choices."] }
-```
-
-Unknown id (`GET /api/artists/999999/`) → `404`:
-
-```json
-{ "detail": "No Artist matches the given query." }
-```
+**Saved lookup**: `GET /api/saved/?track=2` (or `?term=16`) → `[{"collection": 4, "item": 9}]`, the caller's collections that already hold the item. The frontend uses it to show the Save button's state.
