@@ -222,7 +222,11 @@ function isSameMoment(reference: Reference): boolean {
             Track {{ page.data.value.track.track_number }} of
             {{ page.data.value.albumTracks.length }}
           </template>
-          <template v-else>{{ page.data.value.track.artist_name }}</template>
+          <RouterLink
+            v-else
+            :to="{ name: 'artist', params: { id: page.data.value.track.artist } }"
+            >{{ page.data.value.track.artist_name }}</RouterLink
+          >
         </p>
         <h1
           class="track-title"

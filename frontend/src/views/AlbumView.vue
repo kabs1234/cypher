@@ -3,11 +3,11 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { albums, tracks } from '@/api/resources';
+import { useAuth } from '@/auth/useAuth';
 import LoadState from '@/components/LoadState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import {
-  formatAlbumByline,
   formatDuration,
   formatTrackAnnotations,
   splitParagraphs,
@@ -18,6 +18,8 @@ type Paragraph = { readonly lead?: string; readonly body: string };
 const LEAD_PATTERN = /^([A-Z][A-Za-z ]{2,24}):\s+(.*)$/s;
 
 const props = defineProps<{ id: number }>();
+
+const { isStaff } = useAuth();
 
 const page = useAsync(async () => {
   const [album, albumTracks] = await Promise.all([
@@ -48,9 +50,22 @@ function splitLead(paragraph: string): Paragraph {
         <p class="album-byline">
           <RouterLink to="/">Albums</RouterLink>
           <span aria-hidden="true"> / </span>
-          {{ formatAlbumByline(page.data.value.album) }}
+          <RouterLink
+            :to="{ name: 'artist', params: { id: page.data.value.album.artist } }"
+            >{{ page.data.value.album.artist_name }}</RouterLink
+          ><template v-if="page.data.value.album.release_year !== null"
+            >, {{ page.data.value.album.release_year }}</template
+          >
         </p>
         <h1 class="album-title">{{ page.data.value.album.title }}</h1>
+        <div v-if="isStaff">
+          <RouterLink
+            :to="{ name: 'album-edit', params: { id: page.data.value.album.id } }"
+            class="button button-quiet"
+          >
+            Edit album
+          </RouterLink>
+        </div>
       </header>
 
       <div class="album-layout">

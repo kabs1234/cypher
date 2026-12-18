@@ -49,6 +49,15 @@ export type User = {
   readonly date_joined: string;
 };
 
+export type Artist = Stored & {
+  readonly name: string;
+  readonly city_region: string;
+  readonly active_since: number | null;
+  readonly bio: string;
+};
+
+export type ArtistFilter = ListQuery;
+
 export type AlbumPayload = {
   readonly title: string;
   readonly release_year: number | null;

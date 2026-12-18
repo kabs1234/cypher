@@ -7,6 +7,9 @@ import {
 import type {
   Album,
   AlbumFilter,
+  AlbumPayload,
+  Artist,
+  ArtistFilter,
   Page,
   Reference,
   ReferenceFilter,
@@ -33,7 +36,16 @@ export type Updater<TItem, TPayload> = {
   readonly update: (id: number, payload: TPayload) => Promise<TItem>;
 };
 
-export const albums = createReader<Album, AlbumFilter>('albums');
+export type Patcher<TItem, TPayload> = {
+  readonly patch: (id: number, change: Partial<TPayload>) => Promise<TItem>;
+};
+
+export const artists = createReader<Artist, ArtistFilter>('artists');
+export const albums = {
+  ...createReader<Album, AlbumFilter>('albums'),
+  ...createPatcher<Album, AlbumPayload>('albums'),
+  ...createRemover('albums'),
+};
 export const tracks = createReader<Track, TrackFilter>('tracks');
 export const terms = {
   ...createReader<Term, TermFilter>('terms'),
@@ -66,6 +78,18 @@ function createUpdater<TItem, TPayload>(name: string): Updater<TItem, TPayload> 
       requestJson(`/${name}/${id}/`, {
         method: 'PUT',
         body: JSON.stringify(payload),
+      }),
+  };
+}
+
+function createPatcher<TItem, TPayload>(
+  name: string,
+): Patcher<TItem, TPayload> {
+  return {
+    patch: (id, change) =>
+      requestJson(`/${name}/${id}/`, {
+        method: 'PATCH',
+        body: JSON.stringify(change),
       }),
   };
 }

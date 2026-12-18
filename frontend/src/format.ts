@@ -80,3 +80,10 @@ export function formatTrackAnnotations(track: {
       return formatReferenceCount(track.reference_count);
   }
 }
+
+export function parseYear(value: string | number): number | null {
+  if (typeof value === 'number') {
+    return value;
+  }
+  return value.trim() === '' ? null : Number(value);
+}

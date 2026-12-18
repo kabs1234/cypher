@@ -8,7 +8,9 @@ import {
 import { useAuth } from '@/auth/useAuth';
 import AccountView from '@/views/AccountView.vue';
 import AlbumListView from '@/views/AlbumListView.vue';
+import AlbumFormView from '@/views/AlbumFormView.vue';
 import AlbumView from '@/views/AlbumView.vue';
+import ArtistView from '@/views/ArtistView.vue';
 import CollectionListView from '@/views/CollectionListView.vue';
 import CollectionView from '@/views/CollectionView.vue';
 import ImportView from '@/views/ImportView.vue';
@@ -37,6 +39,19 @@ export const router = createRouter({
       path: '/albums/:id(\\d+)',
       name: 'album',
       component: AlbumView,
+      props: readIdParam,
+    },
+    {
+      path: '/albums/:id(\\d+)/edit',
+      name: 'album-edit',
+      component: AlbumFormView,
+      props: readIdParam,
+      meta: { requiresAuth: true, staffOnly: true },
+    },
+    {
+      path: '/artists/:id(\\d+)',
+      name: 'artist',
+      component: ArtistView,
       props: readIdParam,
     },
     {
