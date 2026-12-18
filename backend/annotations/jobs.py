@@ -17,7 +17,7 @@ from .models import ACTIVE_JOB_STATUSES, GenerationJob, GenerationStep, JobStatu
 from .sources import get_source_checker, keep_reachable_sources
 from .translation import generate_translation, save_translation
 
-ALREADY_RUNNING = "Annotations for this track are already being generated."
+ALREADY_RUNNING = "A generation job for this track is already running."
 STAFF_ONLY = "Only staff can generate content."
 NOTHING_TO_ANNOTATE = "This track has no lyrics to annotate."
 ERROR_MAX_LENGTH = 500
