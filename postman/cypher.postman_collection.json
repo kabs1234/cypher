@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Cypher API",
-    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password; without them the staff-only requests are skipped, not failed. Generate answers 503 when GEMINI_API_KEY isn't set; the test accepts that.",
+    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password; without them the staff-only requests are skipped, not failed. Import, LRCLIB search and generation are staff-only too. Generate answers 503 when GEMINI_API_KEY isn't set; the test accepts that. Requests on phrases and passages are skipped when the seeded track has none yet.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -591,7 +591,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
-                  "pm.test('has annotation status', () => pm.expect(pm.response.json()).to.have.property('annotation_status'));"
+                  "pm.test('has both statuses', () => pm.expect(pm.response.json()).to.include.keys('translation_status', 'breakdown_status', 'passage_count'));"
                 ]
               }
             }
@@ -646,7 +646,7 @@
           }
         },
         {
-          "name": "References on the track",
+          "name": "Line translations on the track",
           "event": [
             {
               "listen": "test",
@@ -654,7 +654,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
-                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'next', 'previous', 'results')); const first = pm.response.json().results[0]; if (first) { pm.collectionVariables.set('term_id', first.term); }"
+                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'results'));"
                 ]
               }
             }
@@ -663,13 +663,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/references/?track={{track_id}}&ordering=timestamp_seconds",
+              "raw": "{{base_url}}/api/line-translations/?track={{track_id}}&ordering=line_index&page_size=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
-                "references",
+                "line-translations",
                 ""
               ],
               "query": [
@@ -679,7 +679,95 @@
                 },
                 {
                   "key": "ordering",
-                  "value": "timestamp_seconds"
+                  "value": "line_index"
+                },
+                {
+                  "key": "page_size",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Phrases on the track",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const first = pm.response.json().results[0]; pm.collectionVariables.set('phrase_id', first ? first.id : ''); if (first) { pm.test('phrase has an origin', () => pm.expect(['translation', 'breakdown']).to.include(first.origin)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/phrases/?track={{track_id}}&ordering=line_index&page_size=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "phrases",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "track",
+                  "value": "{{track_id}}"
+                },
+                {
+                  "key": "ordering",
+                  "value": "line_index"
+                },
+                {
+                  "key": "page_size",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Passages on the track",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const first = pm.response.json().results[0]; pm.collectionVariables.set('passage_id', first ? first.id : ''); if (first) { pm.test('guests see no unclear count', () => pm.expect(first.unclear_count).to.eql(null)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/passages/?track={{track_id}}&ordering=first_line",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "track",
+                  "value": "{{track_id}}"
+                },
+                {
+                  "key": "ordering",
+                  "value": "first_line"
                 }
               ]
             }
@@ -694,7 +782,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
-                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'next', 'previous', 'results'));"
+                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'next', 'previous', 'results')); const first = pm.response.json().results[0]; if (first) { pm.collectionVariables.set('term_id', first.id); }"
                 ]
               }
             }
@@ -1162,11 +1250,249 @@
               "raw": "{\n  \"artist\": \"{{artist_id}}\"\n}"
             }
           }
+        },
+        {
+          "name": "Edit a phrase note as admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); } if (!pm.collectionVariables.get('phrase_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('note saved', () => pm.expect(pm.response.json().note).to.eql('Пояснение из Postman'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/phrases/{{phrase_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "phrases",
+                "{{phrase_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Пояснение из Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Edit a phrase as a regular user (403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('phrase_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [403]', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/phrases/{{phrase_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "phrases",
+                "{{phrase_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"x\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Rewrite a passage meaning as admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); } if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('staff see the unclear count', () => pm.expect(pm.response.json().unclear_count).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "{{passage_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meaning\": \"Смысл, переписанный в Postman.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Needs review as admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('paginated', () => pm.expect(pm.response.json()).to.include.keys('count', 'results'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/needs-review/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "needs-review",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Needs review as a regular user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [403]', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/needs-review/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "needs-review",
+                ""
+              ]
+            }
+          }
         }
       ]
     },
     {
-      "name": "4. Lyrics and AI annotations",
+      "name": "4. Lyrics, import and AI generation",
       "description": "",
       "item": [
         {
@@ -1206,15 +1532,14 @@
           }
         },
         {
-          "name": "Search LRCLIB",
+          "name": "Search LRCLIB as a regular user (403)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
-                  "pm.collectionVariables.set('lrclib_id', pm.response.json()[0].lrclib_id);"
+                  "pm.test('status is one of [403]', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
                 ]
               }
             }
@@ -1248,8 +1573,68 @@
           }
         },
         {
+          "name": "Search LRCLIB",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('lrclib_id', pm.response.json()[0].lrclib_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lrclib/search/?q=alright%20kendrick%20lamar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "lrclib",
+                "search",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "alright%20kendrick%20lamar"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Search LRCLIB without a query (400)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1265,7 +1650,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Token {{token}}"
+                "value": "Token {{admin_token}}"
               }
             ],
             "url": {
@@ -1286,6 +1671,15 @@
           "name": "Import the song",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1305,7 +1699,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Token {{token}}"
+                "value": "Token {{admin_token}}"
               }
             ],
             "url": {
@@ -1330,6 +1724,15 @@
           "name": "Import again returns the same track (200)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1349,7 +1752,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Token {{token}}"
+                "value": "Token {{admin_token}}"
               }
             ],
             "url": {
@@ -1371,15 +1774,76 @@
           }
         },
         {
-          "name": "Generate annotations",
+          "name": "Regeneration impact as admin",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is one of [202, 409, 503]', () => pm.expect(pm.response.code).to.be.oneOf([202, 409, 503]));",
-                  "pm.test('202 queued, 409 already running or done, 503 when no API key is configured', () => true);"
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('counts', () => pm.expect(pm.response.json()).to.include.keys('saved_phrases', 'unclear_marks'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tracks/{{imported_track_id}}/regeneration-impact/?step=translation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tracks",
+                "{{imported_track_id}}",
+                "regeneration-impact",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "step",
+                  "value": "translation"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Generate the translation as admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [202, 409, 422, 503]', () => pm.expect(pm.response.code).to.be.oneOf([202, 409, 422, 503]));",
+                  "pm.test('202 queued, 409 already running, 422 no lyrics, 503 when no API key is configured', () => true); if (pm.response.code === 202) { pm.test('step echoed', () => pm.expect(pm.response.json().step).to.eql('translation')); }"
                 ]
               }
             }
@@ -1388,8 +1852,12 @@
             "method": "POST",
             "header": [
               {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
                 "key": "Authorization",
-                "value": "Token {{token}}"
+                "value": "Token {{admin_token}}"
               }
             ],
             "url": {
@@ -1404,6 +1872,54 @@
                 "generate",
                 ""
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"step\": \"translation\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Generate as a regular user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [403]', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tracks/{{track_id}}/generate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tracks",
+                "{{track_id}}",
+                "generate",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"step\": \"full\"\n}"
             }
           }
         },
@@ -1424,14 +1940,14 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/tracks/{{imported_track_id}}/generate/",
+              "raw": "{{base_url}}/api/tracks/{{track_id}}/generate/",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "tracks",
-                "{{imported_track_id}}",
+                "{{track_id}}",
                 "generate",
                 ""
               ]
@@ -1442,12 +1958,21 @@
           "name": "Track status after generate",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('imported_track_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
-                  "pm.test('status is known', () => pm.expect(['none', 'queued', 'running', 'done', 'failed']).to.include(pm.response.json().annotation_status));"
+                  "pm.test('translation status is known', () => pm.expect(['none', 'queued', 'running', 'done', 'failed']).to.include(pm.response.json().translation_status));"
                 ]
               }
             }
@@ -1731,6 +2256,238 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"term\": \"{{term_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Save a phrase to Favorites",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('phrase_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test('phrase detail', () => pm.expect(pm.response.json().phrase_detail).to.include.keys('original', 'translated', 'note'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/collections/{{favorites_id}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "collections",
+                "{{favorites_id}}",
+                "items",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phrase\": \"{{phrase_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List saved phrases",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('only phrases', () => pm.response.json().results.forEach((item) => pm.expect(item.phrase).to.not.eql(null)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/collections/{{favorites_id}}/items/?kind=phrase",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "collections",
+                "{{favorites_id}}",
+                "items",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "phrase"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark a passage still unclear",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [204]', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/unclear/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "{{passage_id}}",
+                "unclear",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "The passage reads as unclear for me",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('is unclear', () => pm.expect(pm.response.json().is_unclear).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "{{passage_id}}",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unmark the passage",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [204]', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/unclear/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "{{passage_id}}",
+                "unclear",
+                ""
+              ]
             }
           }
         },
@@ -2197,14 +2954,14 @@
           }
         },
         {
-          "name": "Reference timestamp past the track's end (400)",
+          "name": "Passage with its lines reversed (400)",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); } if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -2214,13 +2971,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is one of [400]', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
-                  "pm.test('timestamp error', () => pm.expect(pm.response.json().errors).to.have.property('timestamp_seconds'));"
+                  "pm.test('range error', () => pm.expect(pm.response.json()).to.have.property('errors'));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -2232,19 +2989,72 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/references/",
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
-                "references",
+                "passages",
+                "{{passage_id}}",
                 ""
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"track\": \"{{track_id}}\",\n  \"term\": \"{{term_id}}\",\n  \"timestamp_seconds\": 99999,\n  \"context_note\": \"x\"\n}"
+              "raw": "{\n  \"first_line\": 5,\n  \"last_line\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Replace a passage with PUT (405)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); } if (!pm.collectionVariables.get('passage_id')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [405]', () => pm.expect(pm.response.code).to.be.oneOf([405]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/passages/{{passage_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "passages",
+                "{{passage_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meaning\": \"x\"\n}"
             }
           }
         }
@@ -2513,6 +3323,14 @@
     },
     {
       "key": "item_id",
+      "value": ""
+    },
+    {
+      "key": "phrase_id",
+      "value": ""
+    },
+    {
+      "key": "passage_id",
       "value": ""
     }
   ]

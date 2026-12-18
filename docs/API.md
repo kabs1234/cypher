@@ -14,9 +14,9 @@ There are three kinds of caller:
 
 | Caller | Can |
 |---|---|
-| Guest | Read albums, tracks, lyrics, terms and references |
-| User | Everything a guest can, plus search LRCLIB, import songs, generate annotations, manage own collections and account |
-| Staff (`is_staff`, made with `createsuperuser`) | Everything a user can, plus create, edit and delete catalog data, and regenerate annotated tracks |
+| Guest | Read albums, tracks, lyrics, translations, phrases, passages and terms |
+| User | Everything a guest can, plus save tracks, terms and phrases to own collections, mark passages as still unclear, and manage the account |
+| Staff (`is_staff`, made with `createsuperuser`) | Everything a user can, plus import songs, search LRCLIB, start AI generation, and edit catalog data, translations, phrases and passages |
 
 A token that is no longer valid (after logout, password change or account deletion) gets `401` on every request, public ones included. Drop it and retry as a guest.
 
@@ -42,9 +42,8 @@ A token that is no longer valid (after logout, password change or account deleti
 | 401 | No token, or the token is invalid, on an endpoint that needs one |
 | 403 | Logged in but not staff, on a staff-only write |
 | 404 | Not found, including another user's collection |
-| 409 | Generation already running for the track, or the track is already annotated (non-staff) |
-| 422 | The track has no lyrics to annotate (instrumental or empty) |
-| 429 | More than 20 imports or generations in a day (users; staff are exempt) |
+| 409 | Generation already queued or running for the track |
+| 422 | The track has no lyrics to translate or explain (instrumental or empty) |
 | 502 | LRCLIB could not be reached |
 | 503 | AI generation isn't configured (`GEMINI_API_KEY` is empty) |
 
@@ -65,18 +64,25 @@ A token that is no longer valid (after logout, password change or account deleti
 | GET | `/tracks/`, `/tracks/{id}/` | anyone | List, read |
 | POST, PUT, PATCH, DELETE | `/tracks/…` | staff | Write |
 | GET | `/tracks/{id}/lyrics/` | anyone | Lyric lines (fetched from LRCLIB once) |
-| POST | `/tracks/{id}/generate/` | user | Queue AI annotation |
-| POST | `/tracks/import/` | user | Import a song from LRCLIB |
-| GET | `/lrclib/search/?q=` | user | Search LRCLIB |
+| POST | `/tracks/{id}/generate/` | staff | Queue AI translation, breakdowns or both |
+| GET | `/tracks/{id}/regeneration-impact/?step=` | staff | What a regeneration would delete |
+| POST | `/tracks/import/` | staff | Import a song from LRCLIB |
+| GET | `/lrclib/search/?q=` | staff | Search LRCLIB |
 | GET | `/terms/`, `/terms/{id}/` | anyone | List, read |
 | POST, PUT, PATCH, DELETE | `/terms/…` | staff | Write (e.g. mark reviewed) |
-| GET | `/references/`, `/references/{id}/` | anyone | List, read |
-| POST, PUT, PATCH, DELETE | `/references/…` | staff | Write |
+| GET | `/line-translations/`, `/line-translations/{id}/` | anyone | List, read |
+| PATCH, DELETE | `/line-translations/{id}/` | staff | Correct or remove |
+| GET | `/phrases/`, `/phrases/{id}/` | anyone | List, read |
+| PATCH, DELETE | `/phrases/{id}/` | staff | Correct or remove |
+| GET | `/passages/`, `/passages/{id}/` | anyone | List, read |
+| PATCH, DELETE | `/passages/{id}/` | staff | Correct or remove |
+| PUT, DELETE | `/passages/{id}/unclear/` | user | Mark or unmark "still unclear" |
+| GET | `/passages/needs-review/` | staff | Passages readers marked unclear, most marks first |
 | GET, POST | `/collections/` | user | Own collections |
 | GET, PATCH, PUT, DELETE | `/collections/{id}/` | owner | One collection |
 | GET, POST | `/collections/{id}/items/` | owner | Saved items |
 | DELETE | `/collections/{id}/items/{item_id}/` | owner | Remove an item |
-| GET | `/saved/?track=` or `?term=` | user | Which own collections hold this item |
+| GET | `/saved/?track=`, `?term=` or `?phrase=` | user | Which own collections hold this item |
 
 ## Auth: `/api/auth/`
 
@@ -120,15 +126,15 @@ GET /api/albums/?search=damn&ordering=-release_year&page=1
 
 Fields: `id`, `title`, `album`, `album_title`, `artist`, `artist_name`, `track_number` (nullable for singles), `duration_seconds`, and these read-only fields:
 - `lrclib_id`
-- `annotation_status` (`none` / `queued` / `running` / `done` / `failed`)
-- `annotation_error` (the last job's error when the status is `failed`)
-- `reference_count`
+- `translation_status` and `breakdown_status`, each `none` / `queued` / `running` / `done` / `failed`
+- `generation_error` (the last job's error when either status is `failed`)
+- `passage_count`
 
-Filters: `album`, `artist`, `annotation_status`. Search: title, album title, artist name. Ordering: `title`, `created_at`, `duration_seconds`, `track_number`.
+Filters: `album`, `artist`, `translation_status`, `breakdown_status`. Search: title, album title, artist name. Ordering: `title`, `created_at`, `duration_seconds`, `track_number`.
 
 ```
 GET /api/tracks/?album=1&ordering=track_number
-GET /api/tracks/?search=kendrick&annotation_status=done
+GET /api/tracks/?search=kendrick&breakdown_status=done
 ```
 
 **Lyrics**: `GET /api/tracks/{id}/lyrics/` (anyone). On the first call the backend fetches the lyrics from LRCLIB (by `lrclib_id`, or by artist, title, album and duration) and stores them. Later calls read the database.
@@ -146,19 +152,23 @@ GET /api/tracks/?search=kendrick&annotation_status=done
 
 `seconds` is `null` when LRCLIB has only plain lyrics. `404` when LRCLIB has nothing; `502` when it can't be reached.
 
-**Generate annotations**: `POST /api/tracks/{id}/generate/` (user, no body). Answers `202` with the job: `{"id", "status": "queued", "track", "error", "created_at", "started_at", "finished_at"}`. The track's `annotation_status` moves `queued` → `running` → `done` or `failed`; poll `GET /api/tracks/{id}/` to follow it.
+**Generate**: `POST /api/tracks/{id}/generate/` (staff) with `{"step": "full"}`, `"translation"` or `"breakdown"`. The body is optional and `full` is the default: it runs the translation, then the breakdowns. Answers `202` with the job: `{"id", "step", "status": "queued", "track", "error", "created_at", "started_at", "finished_at"}`. The matching status fields move `queued` → `running` → `done` or `failed`; poll `GET /api/tracks/{id}/` to follow them.
+
+A step replaces only what it produces. `translation` replaces the line translations and the phrases it made; `breakdown` replaces the passages and the phrases it made. Saved phrases and unclear marks on what is replaced are deleted with it.
 
 It answers with an error in these cases:
-- `409`: a job for the track is already queued or running, or the track is already `done` and the caller isn't staff (staff can regenerate, which replaces the track's annotations)
-- `422`: the track has no lyrics to annotate
+- `403`: the caller isn't staff
+- `409`: a job for the track is already queued or running
+- `422`: the track has no lyrics
 - `503`: no API key is configured
-- `429`: the user's daily limit is used up
 
-**Import**: `POST /api/tracks/import/` `{"lrclib_id": 567910}` (user). It creates the artist, the album ("Singles" when LRCLIB has none) and the track, and stores the lyrics. Answers `201` with the track, or `200` with the existing track if that LRCLIB id was already imported. An unknown id → `404`.
+**Regeneration impact**: `GET /api/tracks/{id}/regeneration-impact/?step=breakdown` (staff) → `{"saved_phrases": 3, "unclear_marks": 1}`, what running that step would delete. The site asks for confirmation with these numbers.
+
+**Import**: `POST /api/tracks/import/` `{"lrclib_id": 567910}` (staff). It creates the artist, the album ("Singles" when LRCLIB has none) and the track, and stores the lyrics. Answers `201` with the track, or `200` with the existing track if that LRCLIB id was already imported. An unknown id → `404`.
 
 ## LRCLIB search: `/api/lrclib/search/?q=`
 
-User only. `q` is required (`400` without it). Returns up to 20 results, unpaginated:
+Staff only. `q` is required (`400` without it). Returns up to 20 results, unpaginated:
 
 ```json
 [
@@ -177,25 +187,53 @@ Terms are created by the AI. Staff correct them and mark them reviewed:
 PATCH /api/terms/16/   {"status": "reviewed"}
 ```
 
-## References: `/api/references/`
+## Line translations: `/api/line-translations/`
 
-A reference links a term to one moment of a track.
+One Russian translation per lyric line. Fields: `id`, `track`, `line_index`, `text`. Filter: `track`. Ordering: `line_index`. Staff can `PATCH {"text"}` or delete one. Readers can't create them: only the AI pipeline, started by staff, writes translations.
+
+```
+GET /api/line-translations/?track=2&page_size=100
+```
+
+## Phrases: `/api/phrases/`
+
+A phrase is a fragment of one lyric line with a short Russian note, and optionally a link to a glossary term.
 
 Fields:
-- `id`, `track`, `track_title`, `term`, `term_name`, `term_type`
-- `term_detail`: the whole term, so a page needs no second request
-- `timestamp_seconds`, `timestamp` (`m:ss`)
-- `line_index`: the lyric line (nullable for older references)
-- `quote`: the phrase in that line, up to 120 characters
-- `context_note`: up to 300 characters
+- `id`, `track`, `track_title`, `line_index`, `seconds`
+- `original`: the fragment as it appears in the line
+- `translated`: the matching words in that line's Russian translation (may be empty)
+- `note`: up to 300 characters, in Russian
+- `term` and `term_detail` (nullable)
+- `origin`: `translation` or `breakdown`, the step that wrote it
 - timestamps
 
-`timestamp_seconds` must be within the track's duration, and `(track, term, timestamp_seconds)` is unique.
-Filters: `track`, `term`. Ordering: `timestamp_seconds`.
+A phrase needs a `note` or a `term`. Filters: `track`, `term`. Ordering: `line_index`, `seconds`. Staff can `PATCH` `translated`, `note` and `term`.
 
 ```
-GET /api/references/?track=2&ordering=timestamp_seconds&page_size=100
+GET /api/phrases/?term=16
+PATCH /api/phrases/41/   {"note": "toaster — сленговое название пистолета"}
 ```
+
+## Passages: `/api/passages/`
+
+A passage explains a run of lines: the wordplay in it, what it means and what is between the lines.
+
+Fields:
+- `id`, `track`, `first_line`, `last_line` (0-based, inclusive), `seconds`
+- `first_line_text`: the opening of the first line, up to 40 characters, used to find the passage again if the lyrics shift
+- `wordplay`, `meaning`, `interpretation` (Russian; `meaning` is required)
+- `is_unclear`: whether the caller marked it (always `false` for guests)
+- `unclear_count`: how many readers marked it; `null` unless the caller is staff
+- timestamps
+
+Passages of one track can't overlap, and `first_line` can't come after `last_line` (`400`). Filter: `track`. Ordering: `first_line`, `seconds`.
+
+Staff edit with `PATCH` (a full `PUT` answers `405`). Changing `first_line` or `last_line` recomputes `seconds` and `first_line_text` and clears the passage's unclear marks, since they were about different lines.
+
+**Still unclear**: `PUT /api/passages/{id}/unclear/` marks the passage for the caller and `DELETE` unmarks it (user, `204` both, and repeating either is harmless).
+
+**Needs review**: `GET /api/passages/needs-review/` (staff) lists passages with at least one mark, most marks first, each with `track_title` and `album_title` added.
 
 ## Collections: `/api/collections/`
 
@@ -210,8 +248,8 @@ Search: `name`. Ordering: `name`, `created_at`.
 
 **Items**: `/api/collections/{id}/items/`
 
-- `GET` lists items (newest first, paginated). Each item is `{"id", "track", "term", "added_at", "track_detail", "term_detail"}`, and exactly one of track/term is set. Filter with `?kind=track` or `?kind=term`.
-- `POST` with `{"track": 2}` or `{"term": 16}` → `201`. Both or neither → `400`. Saving the same item twice → `400`.
+- `GET` lists items (newest first, paginated). Each item is `{"id", "track", "term", "phrase", "added_at", "track_detail", "term_detail", "phrase_detail"}`, and exactly one of track/term/phrase is set. `phrase_detail` is `{"id", "track", "track_title", "original", "translated", "note", "term_detail"}`. Filter with `?kind=track`, `?kind=term` or `?kind=phrase`.
+- `POST` with `{"track": 2}`, `{"term": 16}` or `{"phrase": 41}` → `201`. More than one or none → `400`. Saving the same item twice → `400`.
 - `DELETE /collections/{id}/items/{item_id}/` → `204`.
 
-**Saved lookup**: `GET /api/saved/?track=2` (or `?term=16`) → `[{"collection": 4, "item": 9}]`, the caller's collections that already hold the item. The frontend uses it to show the Save button's state.
+**Saved lookup**: `GET /api/saved/?track=2` (or `?term=16`, `?phrase=41`) → `[{"collection": 4, "item": 9}]`, the caller's collections that already hold the item. The frontend uses it to show the Save button's state.
