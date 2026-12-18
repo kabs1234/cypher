@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from google.genai import errors
 
 from annotations.generator import (
-    MODEL,
+    DEFAULT_MODEL,
+    QUOTA_EXHAUSTED,
     AnnotationItem,
     AnnotationSet,
     GenerationFailed,
@@ -37,22 +39,25 @@ def make_item(**overrides: object) -> AnnotationItem:
 
 
 @dataclass
-class FakeMessages:
+class FakeModels:
     responses: list
     calls: list = field(default_factory=list)
 
-    def parse(self, **kwargs: object) -> SimpleNamespace:
+    def generate_content(self, **kwargs: object) -> object:
         self.calls.append(kwargs)
-        return self.responses.pop(0)
+        outcome = self.responses.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
 
 
-def fake_client(*responses: SimpleNamespace) -> tuple[SimpleNamespace, FakeMessages]:
-    messages = FakeMessages(list(responses))
-    return SimpleNamespace(beta=SimpleNamespace(messages=messages)), messages
+def fake_client(*responses: object) -> tuple[SimpleNamespace, FakeModels]:
+    models = FakeModels(list(responses))
+    return SimpleNamespace(models=models), models
 
 
-def finished(result: AnnotationSet) -> SimpleNamespace:
-    return SimpleNamespace(stop_reason="end_turn", parsed_output=result, content=[])
+def answered(result: AnnotationSet) -> SimpleNamespace:
+    return SimpleNamespace(text=result.model_dump_json())
 
 
 class GeneratorTestCase(TestCase):
@@ -117,28 +122,41 @@ class SaveAnnotationsTests(GeneratorTestCase):
 
 
 class GenerateAnnotationsTests(GeneratorTestCase):
-    def test_returns_parsed_output_and_uses_model_with_web_search(self) -> None:
-        client, messages = fake_client(finished(AnnotationSet(items=[make_item()])))
+    def test_returns_validated_output_without_search_tools(self) -> None:
+        client, models = fake_client(answered(AnnotationSet(items=[make_item()])))
 
         result = generate_annotations(self.track, SYNCED_LINES, client)
 
         self.assertEqual(result.items[0].term_name, "Compton")
-        call = messages.calls[0]
-        self.assertEqual(call["model"], MODEL)
-        self.assertIn("web_search", [tool["name"] for tool in call["tools"]])
-        self.assertIn("1: Watching Fox News at night", call["messages"][0]["content"])
+        call = models.calls[0]
+        self.assertEqual(call["model"], DEFAULT_MODEL)
+        self.assertIn("1: Watching Fox News at night", call["contents"])
+        config = call["config"]
+        self.assertEqual(config.response_mime_type, "application/json")
+        self.assertFalse(config.tools)
 
-    def test_pause_turn_continues_the_request(self) -> None:
-        paused = SimpleNamespace(stop_reason="pause_turn", parsed_output=None, content=[])
-        client, messages = fake_client(paused, finished(AnnotationSet(items=[])))
+    @override_settings(GEMINI_MODEL="gemini-3.5-flash-lite")
+    def test_model_comes_from_settings(self) -> None:
+        client, models = fake_client(answered(AnnotationSet(items=[])))
 
         generate_annotations(self.track, SYNCED_LINES, client)
 
-        self.assertEqual(len(messages.calls), 2)
+        self.assertEqual(models.calls[0]["model"], "gemini-3.5-flash-lite")
 
-    def test_refusal_raises(self) -> None:
-        refused = SimpleNamespace(stop_reason="refusal", parsed_output=None, content=[])
-        client, _ = fake_client(refused)
+    def test_empty_answer_raises(self) -> None:
+        client, _ = fake_client(SimpleNamespace(text=None))
 
         with self.assertRaises(GenerationFailed):
+            generate_annotations(self.track, SYNCED_LINES, client)
+
+    def test_answer_that_breaks_the_schema_raises(self) -> None:
+        client, _ = fake_client(SimpleNamespace(text='{"items": [{"line_index": "zero"}]}'))
+
+        with self.assertRaises(GenerationFailed):
+            generate_annotations(self.track, SYNCED_LINES, client)
+
+    def test_used_up_free_quota_raises_a_readable_error(self) -> None:
+        client, _ = fake_client(errors.ClientError(429, {"error": {"message": "Resource exhausted"}}))
+
+        with self.assertRaisesMessage(GenerationFailed, QUOTA_EXHAUSTED):
             generate_annotations(self.track, SYNCED_LINES, client)

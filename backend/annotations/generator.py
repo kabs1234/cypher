@@ -1,24 +1,23 @@
 from collections.abc import Sequence
 from typing import NamedTuple, Protocol
 
+from django.conf import settings
 from django.db import transaction
-from pydantic import BaseModel
+from google.genai import errors, types
+from pydantic import BaseModel, ValidationError
 
 from catalog.models import ContentStatus, Term, TermType, Track, TrackReference
 
 from .lrc import LyricLine
 
-MODEL = "claude-opus-5-5"
-MAX_TOKENS = 16000
-EFFORT = "medium"
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
-WEB_SEARCH_TOOL = {"type": "web_search_20260318", "name": "web_search", "max_uses": 8}
-MAX_CONTINUATIONS = 5
+DEFAULT_MODEL = "gemini-3.8-flash"
+HTTP_TOO_MANY_REQUESTS = 429
 MAX_KNOWN_TERMS = 300
+QUOTA_EXHAUSTED = "Gemini's free quota is used up for now. Try again later."
+NO_ANSWER = "Gemini returned no answer for this track."
+BAD_ANSWER = "Gemini's answer didn't match the annotation format."
 QUOTE_MAX_LENGTH = 120
 CONTEXT_NOTE_MAX_LENGTH = 300
-REFUSED = "The model declined to annotate this track."
-UNFINISHED = "The model did not finish annotating this track."
 
 SYSTEM_PROMPT = """You annotate hip-hop lyrics for listeners who don't share the culture they come from.
 
@@ -31,10 +30,10 @@ For each annotation:
 - term_type: one of slang, person, place, event, brand, religion, other.
 - explanation: 2 to 4 plain English sentences about the term itself, for someone who has never heard of it.
 - explanation_ru: the same explanation in natural Russian.
-- sources: 1 to 3 URLs you found with web search that support the explanation.
+- sources: 1 to 3 URLs that support the explanation. Give only exact addresses you are sure exist, preferably English Wikipedia articles or other long-lived reference pages. Every URL is opened and checked; dead links are thrown away.
 - context_note: one sentence on what the reference means in this line.
 
-Use web search to check facts and find sources. Don't invent sources. One term per annotation."""
+Don't invent facts or sources. If you aren't sure about a reference, leave that line out. One term per annotation."""
 
 
 class GenerationFailed(Exception):
@@ -61,48 +60,41 @@ class SaveReport(NamedTuple):
     dropped: int
 
 
-class MessagesApi(Protocol):
-    def parse(self, **kwargs: object) -> object: ...
+class ModelsApi(Protocol):
+    def generate_content(self, **kwargs: object) -> object: ...
 
 
-class BetaApi(Protocol):
-    messages: MessagesApi
+class AnnotationClient(Protocol):
+    models: ModelsApi
 
 
-class ClaudeClient(Protocol):
-    beta: BetaApi
+def generate_annotations(
+    track: Track, lines: Sequence[LyricLine], client: AnnotationClient
+) -> AnnotationSet:
+    answer = request_annotations(client, build_request_text(track, lines))
+    if not answer:
+        raise GenerationFailed(NO_ANSWER)
+    try:
+        return AnnotationSet.model_validate_json(answer)
+    except ValidationError as error:
+        raise GenerationFailed(BAD_ANSWER) from error
 
 
-def generate_annotations(track: Track, lines: Sequence[LyricLine], client: ClaudeClient) -> AnnotationSet:
-    messages = [{"role": "user", "content": build_request_text(track, lines)}]
-    for _ in range(MAX_CONTINUATIONS):
-        response = request_annotations(client, messages)
-        if response.stop_reason == "refusal":
-            raise GenerationFailed(REFUSED)
-        if response.stop_reason != "pause_turn":
-            return finished_output(response)
-        messages = [*messages, {"role": "assistant", "content": response.content}]
-    raise GenerationFailed(UNFINISHED)
-
-
-def request_annotations(client: ClaudeClient, messages: list[dict]) -> object:
-    return client.beta.messages.parse(
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-        betas=[FALLBACK_BETA],
-        fallbacks="default",
-        output_config={"effort": EFFORT},
-        tools=[WEB_SEARCH_TOOL],
-        system=SYSTEM_PROMPT,
-        messages=messages,
-        output_format=AnnotationSet,
+def request_annotations(client: AnnotationClient, request_text: str) -> str | None:
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT,
+        response_mime_type="application/json",
+        response_json_schema=AnnotationSet.model_json_schema(),
     )
-
-
-def finished_output(response: object) -> AnnotationSet:
-    if response.parsed_output is None:
-        raise GenerationFailed(UNFINISHED)
-    return response.parsed_output
+    try:
+        response = client.models.generate_content(
+            model=settings.GEMINI_MODEL or DEFAULT_MODEL, contents=request_text, config=config
+        )
+    except errors.ClientError as error:
+        if error.code == HTTP_TOO_MANY_REQUESTS:
+            raise GenerationFailed(QUOTA_EXHAUSTED) from error
+        raise
+    return response.text
 
 
 def build_request_text(track: Track, lines: Sequence[LyricLine]) -> str:

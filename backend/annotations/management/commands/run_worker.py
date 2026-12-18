@@ -1,16 +1,16 @@
 import time
 
-import anthropic
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandParser
+from google import genai
 
 from annotations.jobs import claim_next_job, reset_stale_jobs, run_job
 
 IDLE_SECONDS = 2
 
 
-def make_client() -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+def make_client() -> genai.Client:
+    return genai.Client(api_key=settings.GEMINI_API_KEY)
 
 
 class Command(BaseCommand):

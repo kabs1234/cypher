@@ -26,6 +26,22 @@ def no_client() -> object:
     return object()
 
 
+class FixedChecker:
+    def __init__(self, is_reachable: bool) -> None:
+        self.answer = is_reachable
+
+    def is_reachable(self, url: str) -> bool:
+        return self.answer
+
+
+class FixedChecker:
+    def __init__(self, is_reachable: bool) -> None:
+        self.answer = is_reachable
+
+    def is_reachable(self, url: str) -> bool:
+        return self.answer
+
+
 class JobTests(TestCase):
     def setUp(self) -> None:
         artist = Artist.objects.create(name="Kendrick Lamar")
@@ -34,6 +50,14 @@ class JobTests(TestCase):
         self.other = Track.objects.create(title="HUMBLE.", album=album, duration_seconds=177)
         Lyrics.objects.create(track=self.track, synced_lrc="[00:02.00] Born in Compton")
         self.user = User.objects.create_user("ann", password="pw-123456!")
+        self.checker = FixedChecker(is_reachable=True)
+        patcher = patch("annotations.jobs.get_source_checker", side_effect=lambda: self.checker)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.checker = FixedChecker(is_reachable=True)
+        patcher = patch("annotations.jobs.get_source_checker", side_effect=lambda: self.checker)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def queue(self, track: Track) -> GenerationJob:
         return GenerationJob.objects.create(track=track, requested_by=self.user)
@@ -63,6 +87,24 @@ class JobTests(TestCase):
         self.track.refresh_from_db()
         self.assertEqual((job.status, self.track.annotation_status), (JobStatus.DONE, AnnotationStatus.DONE))
         self.assertEqual(TrackReference.objects.filter(track=self.track).count(), 1)
+
+    @patch("annotations.jobs.generate_annotations", return_value=AnnotationSet(items=[ITEM]))
+    def test_annotation_with_only_dead_sources_is_not_saved(self, generate: object) -> None:
+        self.checker = FixedChecker(is_reachable=False)
+        job = claim_next_job_for(self.queue(self.track))
+
+        run_job(job, no_client)
+
+        self.assertFalse(TrackReference.objects.filter(track=self.track).exists())
+
+    @patch("annotations.jobs.generate_annotations", return_value=AnnotationSet(items=[ITEM]))
+    def test_annotation_with_only_dead_sources_is_not_saved(self, generate: object) -> None:
+        self.checker = FixedChecker(is_reachable=False)
+        job = claim_next_job_for(self.queue(self.track))
+
+        run_job(job, no_client)
+
+        self.assertFalse(TrackReference.objects.filter(track=self.track).exists())
 
     @patch("annotations.jobs.generate_annotations", return_value=AnnotationSet(items=[ITEM]))
     def test_regeneration_replaces_old_references(self, generate: object) -> None:
@@ -95,7 +137,7 @@ class JobTests(TestCase):
         self.track.refresh_from_db()
         self.assertEqual(self.track.annotation_status, AnnotationStatus.QUEUED)
 
-    @override_settings(ANTHROPIC_API_KEY="test-key")
+    @override_settings(GEMINI_API_KEY="test-key")
     @patch("annotations.jobs.generate_annotations", return_value=AnnotationSet(items=[]))
     def test_worker_once_processes_one_job(self, generate: object) -> None:
         self.queue(self.track)

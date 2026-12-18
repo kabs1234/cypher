@@ -57,7 +57,7 @@ def throttle_rates(rates: dict) -> dict:
     }
 
 
-@override_settings(ANTHROPIC_API_KEY="test-key")
+@override_settings(GEMINI_API_KEY="test-key")
 class AnnotationApiTests(APITestCase):
     def setUp(self) -> None:
         cache.clear()
@@ -178,7 +178,7 @@ class AnnotationApiTests(APITestCase):
         self.give_lyrics()
         self.client.force_authenticate(self.user)
 
-        with override_settings(ANTHROPIC_API_KEY=""):
+        with override_settings(GEMINI_API_KEY=""):
             response = self.generate()
 
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)

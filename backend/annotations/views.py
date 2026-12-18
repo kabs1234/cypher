@@ -132,7 +132,7 @@ class GenerateView(APIView):
 
     @extend_schema(request=None, responses={202: GenerationJobSerializer})
     def post(self, request: Request, pk: int) -> Response:
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.GEMINI_API_KEY:
             raise GenerationNotConfigured()
         track = get_object_or_404(Track, pk=pk)
         lyrics = load_lyrics(track)

@@ -7,11 +7,12 @@ from django.utils import timezone
 
 from catalog.models import AnnotationStatus, Track
 
-from .generator import ClaudeClient, clear_annotations, generate_annotations, save_annotations
+from .generator import AnnotationClient, clear_annotations, generate_annotations, save_annotations
 from .importer import ensure_lyrics
 from .lrc import LyricLine, lines_for
 from .lrclib import get_lrclib_client
 from .models import ACTIVE_JOB_STATUSES, GenerationJob, JobStatus, Lyrics
+from .sources import get_source_checker, keep_reachable_sources
 
 ALREADY_RUNNING = "Annotations for this track are already being generated."
 ALREADY_DONE = "This track is already annotated."
@@ -65,7 +66,7 @@ def claim_next_job() -> GenerationJob | None:
     return job
 
 
-def run_job(job: GenerationJob, client_factory: Callable[[], ClaudeClient]) -> None:
+def run_job(job: GenerationJob, client_factory: Callable[[], AnnotationClient]) -> None:
     try:
         annotate_track(job.track, client_factory())
     except Exception as error:
@@ -75,12 +76,12 @@ def run_job(job: GenerationJob, client_factory: Callable[[], ClaudeClient]) -> N
     finish_job(job, JobStatus.DONE, "")
 
 
-def annotate_track(track: Track, client: ClaudeClient) -> None:
+def annotate_track(track: Track, client: AnnotationClient) -> None:
     lyrics = ensure_lyrics(track, get_lrclib_client())
     lines = [] if lyrics is None else annotatable_lines(lyrics)
     if not lines:
         raise NotGeneratable(NOTHING_TO_ANNOTATE)
-    result = generate_annotations(track, lines, client)
+    result = keep_reachable_sources(generate_annotations(track, lines, client), get_source_checker())
     with transaction.atomic():
         clear_annotations(track)
         save_annotations(track, lines, result)

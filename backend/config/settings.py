@@ -98,7 +98,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"ai": "20/day"},
 }
 
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Cypher API",
