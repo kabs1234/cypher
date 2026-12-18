@@ -2,14 +2,21 @@
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { LyricLine } from '@/api/lyrics';
 import type { Passage, Phrase } from '@/api/types';
 import { useElementWidth } from '@/composables/useElementWidth';
 import { formatDuration } from '@/format';
+import { findFocusLine } from '@/reading/focus';
 
 type Span = { readonly start: number; readonly end: number };
 
-type PlacedPassage = {
+type FocusedPassage = {
   readonly passage: Passage;
+  readonly seconds: number;
+  readonly label: string;
+};
+
+type PlacedPassage = FocusedPassage & {
   readonly position: number;
   readonly lane: number;
   readonly isRightAnchored: boolean;
@@ -36,6 +43,7 @@ const props = defineProps<{
   durationSeconds: number;
   phrases: ReadonlyArray<Phrase>;
   passages: ReadonlyArray<Passage>;
+  lines: ReadonlyArray<LyricLine>;
   selectedPassageId?: number;
 }>();
 
@@ -50,7 +58,7 @@ const widthPx = useElementWidth(timeline);
 const isNarrow = computed(() => widthPx.value < NARROW_WIDTH_PX);
 
 const placedPassages = computed(() =>
-  placeInLanes(props.passages, {
+  placeInLanes(props.passages.map((passage) => focusPassage(passage, props.lines)), {
     durationSeconds: props.durationSeconds,
     widthPx: widthPx.value,
     labelWidthPx: isNarrow.value ? NARROW_LABEL_WIDTH_PX : LABEL_WIDTH_PX,
@@ -81,20 +89,30 @@ const ticks = computed(() => {
   ).filter((tick) => props.durationSeconds - tick >= MIN_SECONDS_BEFORE_END_TICK);
 });
 
+function focusPassage(passage: Passage, lines: ReadonlyArray<LyricLine>): FocusedPassage {
+  const focus = findFocusLine(lines, passage);
+  const isQuotedLine = focus !== undefined && focus.index !== passage.first_line;
+  return {
+    passage,
+    seconds: focus?.seconds ?? passage.seconds,
+    label: isQuotedLine ? focus.text : passage.first_line_text,
+  };
+}
+
 function placeInLanes(
-  passages: ReadonlyArray<Passage>,
+  passages: ReadonlyArray<FocusedPassage>,
   layout: Layout,
 ): ReadonlyArray<PlacedPassage> {
   const ordered = [...passages].sort((first, second) => first.seconds - second.seconds);
-  return ordered.reduce<ReadonlyArray<PlacedPassage>>((placed, passage) => {
-    const position = toPercent(passage.seconds, layout.durationSeconds);
+  return ordered.reduce<ReadonlyArray<PlacedPassage>>((placed, focused) => {
+    const position = toPercent(focused.seconds, layout.durationSeconds);
     const offsetPx = (position / PERCENT) * layout.widthPx;
     const isRightAnchored = offsetPx + layout.labelWidthPx > layout.widthPx;
     const span = isRightAnchored
       ? { start: offsetPx - layout.labelWidthPx, end: offsetPx }
       : { start: offsetPx, end: offsetPx + layout.labelWidthPx };
     const lane = findFreeLane(placed, span);
-    return [...placed, { passage, position, lane, isRightAnchored, span }];
+    return [...placed, { ...focused, position, lane, isRightAnchored, span }];
   }, []);
 }
 
@@ -163,14 +181,14 @@ function readPhraseColor(phrase: Phrase): string {
           type="button"
           class="moment-button"
           :aria-pressed="placed.passage.id === selectedPassageId"
-          :aria-label="t('timeline.passageAt', { time: formatDuration(placed.passage.seconds), opening: placed.passage.first_line_text })"
+          :aria-label="t('timeline.passageAt', { time: formatDuration(placed.seconds), opening: placed.label })"
           @click="emit('selectPassage', placed.passage.id)"
         >
           <span class="moment-head"></span>
           <span class="moment-stem"></span>
           <span class="moment-label">
-            <span class="moment-time">{{ formatDuration(placed.passage.seconds) }}</span>
-            <span class="moment-name" lang="en">{{ placed.passage.first_line_text }}</span>
+            <span class="moment-time">{{ formatDuration(placed.seconds) }}</span>
+            <span class="moment-name" lang="en">{{ placed.label }}</span>
           </span>
         </button>
       </li>

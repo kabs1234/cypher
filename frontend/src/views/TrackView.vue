@@ -250,6 +250,7 @@ async function onPassageRemoved(): Promise<void> {
           :duration-seconds="track.duration_seconds"
           :phrases="trackPhrases"
           :passages="trackPassages"
+          :lines="lyricLines"
           :selected-passage-id="selectedPassage?.id"
           @select-phrase="openPhraseFromTimeline"
           @select-passage="selectPassage"

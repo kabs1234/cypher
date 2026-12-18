@@ -4,8 +4,9 @@ import { i18n } from '@/i18n';
 const SECONDS_PER_MINUTE = 60;
 
 export function formatDuration(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+  const wholeSeconds = Math.floor(totalSeconds);
+  const minutes = Math.floor(wholeSeconds / SECONDS_PER_MINUTE);
+  const seconds = wholeSeconds % SECONDS_PER_MINUTE;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 

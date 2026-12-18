@@ -1,7 +1,12 @@
 import type { Passage, Phrase } from '../../frontend/src/api/types';
+import { findFocusLine } from '../../frontend/src/reading/focus';
 import { groupOverlapping } from '../../frontend/src/reading/grouping';
 
-export type LyricLine = { readonly index: number; readonly text: string };
+export type LyricLine = {
+  readonly index: number;
+  readonly seconds: number | null;
+  readonly text: string;
+};
 
 export type Moment = {
   readonly seconds: number;
@@ -21,7 +26,9 @@ const SECONDS_PER_MINUTE = 60;
 const NOT_FOUND = -1;
 
 export function buildMoments(sources: MomentSources): ReadonlyArray<Moment> {
-  const wordplayPassages = sources.passages.filter((passage) => passage.wordplay.trim());
+  const wordplayPassages = sources.passages
+    .filter((passage) => passage.wordplay.trim())
+    .map((passage) => ({ ...passage, seconds: readFocusSeconds(passage, sources.lines) }));
   const secondsList = [
     ...new Set([
       ...sources.phrases.map((phrase) => phrase.seconds),
@@ -36,6 +43,10 @@ export function buildMoments(sources: MomentSources): ReadonlyArray<Moment> {
     ),
     passages: wordplayPassages.filter((passage) => passage.seconds === seconds),
   }));
+}
+
+function readFocusSeconds(passage: Passage, lines: ReadonlyArray<LyricLine>): number {
+  return findFocusLine(lines, passage)?.seconds ?? passage.seconds;
 }
 
 function groupPhrasesByOverlap(
