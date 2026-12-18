@@ -95,22 +95,23 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
     "DEFAULT_PAGINATION_CLASS": "config.pagination.StandardPagination",
     "EXCEPTION_HANDLER": "config.exceptions.error_shape_handler",
-    "DEFAULT_THROTTLE_RATES": {"ai": "20/day"},
 }
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "")
+GEMINI_TRANSLATION_MODEL = os.environ.get("GEMINI_TRANSLATION_MODEL", "")
+GEMINI_BREAKDOWN_MODEL = os.environ.get("GEMINI_BREAKDOWN_MODEL", "")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Cypher API",
     "DESCRIPTION": (
-        "Cultural context for hip-hop tracks: artists, albums, tracks, terms "
-        "(slang, people, places, events, brands) and timestamped references "
-        "that link a term to a moment in a track."
+        "A Russian reading view for hip-hop tracks: artists, albums, tracks, line translations, "
+        "phrases with notes, passage breakdowns (wordplay, meaning, interpretation) and a glossary "
+        "of terms (slang, people, places, events, brands)."
     ),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
+        "GenerationStatusEnum": "catalog.models.AnnotationStatus",
         "ContentStatusEnum": "catalog.models.ContentStatus",
         "TermTypeEnum": "catalog.models.TermType",
     },

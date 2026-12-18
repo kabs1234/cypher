@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Collection, CollectionItem
+from .models import Collection, CollectionItem, UnclearMark
 
 
 @admin.register(Collection)
@@ -11,4 +11,10 @@ class CollectionAdmin(admin.ModelAdmin):
 
 @admin.register(CollectionItem)
 class CollectionItemAdmin(admin.ModelAdmin):
-    list_display = ["collection", "track", "term", "added_at"]
+    list_display = ["collection", "track", "term", "phrase", "added_at"]
+
+
+@admin.register(UnclearMark)
+class UnclearMarkAdmin(admin.ModelAdmin):
+    list_display = ["passage", "user", "created_at"]
+    list_filter = ["passage__track__album"]

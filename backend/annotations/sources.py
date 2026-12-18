@@ -2,7 +2,7 @@ from typing import Protocol
 
 import requests
 
-from .generator import AnnotationSet
+from .breakdown import BreakdownResult
 from .lrclib import USER_AGENT
 
 TIMEOUT_SECONDS = 5
@@ -42,12 +42,12 @@ class SourceChecker:
         return response.status_code < HTTP_FIRST_ERROR
 
 
-def keep_reachable_sources(result: AnnotationSet, checker: ReachabilityChecker) -> AnnotationSet:
-    items = [
-        item.model_copy(update={"sources": [url for url in item.sources if checker.is_reachable(url.strip())]})
-        for item in result.items
+def keep_reachable_sources(result: BreakdownResult, checker: ReachabilityChecker) -> BreakdownResult:
+    terms = [
+        term.model_copy(update={"sources": [url for url in term.sources if checker.is_reachable(url.strip())]})
+        for term in result.terms
     ]
-    return AnnotationSet(items=items)
+    return result.model_copy(update={"terms": terms})
 
 
 def get_source_checker() -> SourceChecker:

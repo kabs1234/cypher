@@ -13,7 +13,7 @@ from .models import Collection, CollectionItem
 from .serializers import ONE_TARGET_MESSAGE, CollectionItemSerializer, CollectionSerializer, SavedInSerializer
 
 DEFAULT_DELETE_MESSAGE = "The Favorites collection can't be deleted."
-ITEM_KINDS = {"track": "track__isnull", "term": "term__isnull"}
+ITEM_KINDS = {"track": "track__isnull", "term": "term__isnull", "phrase": "phrase__isnull"}
 
 
 class CollectionViewSet(viewsets.ModelViewSet):
@@ -52,7 +52,7 @@ class CollectionItemViewSet(
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[CollectionItem]:
-        items = self.get_collection().items.select_related("track__album__artist", "term")
+        items = self.get_collection().items.select_related("track__album__artist", "term", "phrase__track", "phrase__term")
         kind = self.request.query_params.get("kind")
         if kind in ITEM_KINDS:
             items = items.filter(**{ITEM_KINDS[kind]: False})
@@ -75,11 +75,12 @@ class SavedInView(APIView):
         parameters=[
             OpenApiParameter("track", OpenApiTypes.INT),
             OpenApiParameter("term", OpenApiTypes.INT),
+            OpenApiParameter("phrase", OpenApiTypes.INT),
         ],
         responses={200: SavedInSerializer(many=True)},
     )
     def get(self, request: Request) -> Response:
-        target = {key: request.query_params[key] for key in ("track", "term") if key in request.query_params}
+        target = {key: request.query_params[key] for key in ("track", "term", "phrase") if key in request.query_params}
         if len(target) != 1:
             return Response({"detail": ONE_TARGET_MESSAGE}, status=status.HTTP_400_BAD_REQUEST)
         items = CollectionItem.objects.filter(collection__owner=request.user, **target)

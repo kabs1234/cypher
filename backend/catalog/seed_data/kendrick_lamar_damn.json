@@ -183,34 +183,6 @@
       "notes": "Not anchored to a timestamp: documented in the video and live shows, not confirmed in the audio."
     }
   ],
-  "references": [
-    {"track_number": 1, "term": "Fox News", "timestamp_seconds": 95, "context_note": "The outro switches to TV news audio: Fox News commentators discussing Lamar."},
-    {"track_number": 1, "term": "Eric Bolling", "timestamp_seconds": 95, "context_note": "One of the Fox News voices in the outro clip."},
-    {"track_number": 1, "term": "Kimberly Guilfoyle", "timestamp_seconds": 95, "context_note": "One of the Fox News voices in the outro clip."},
-    {"track_number": 1, "term": "2015 BET Awards performance", "timestamp_seconds": 95, "context_note": "The news clip is criticism of his 2015 BET Awards performance."},
-    {"track_number": 1, "term": "\"Alright\"", "timestamp_seconds": 95, "context_note": "The criticised performance was of \"Alright\"."},
-    {"track_number": 1, "term": "Black Lives Matter", "timestamp_seconds": 95, "context_note": "Background: \"Alright\" was a protest anthem, which made the criticism controversial."},
-    {"track_number": 2, "term": "Fox News", "timestamp_seconds": 110, "context_note": "At the beat switch, a Fox News clip about Lamar is sampled."},
-    {"track_number": 2, "term": "Geraldo Rivera", "timestamp_seconds": 110, "context_note": "Rivera's on-air comment about hip-hop is sampled at the beat switch."},
-    {"track_number": 3, "term": "Yahweh", "timestamp_seconds": 0, "context_note": "The track title refers to Yahweh, a Hebrew name of God."},
-    {"track_number": 3, "term": "Fox News", "timestamp_seconds": 40, "context_note": "Lamar addresses how Fox News used his name."},
-    {"track_number": 3, "term": "Geraldo Rivera", "timestamp_seconds": 40, "context_note": "Lamar answers Rivera by name."},
-    {"track_number": 3, "term": "Black Hebrew Israelites", "timestamp_seconds": 95, "context_note": "Lamar identifies as an Israelite rather than with the label \"Black\"."},
-    {"track_number": 3, "term": "Carl Duckworth", "timestamp_seconds": 120, "context_note": "Lamar mentions his cousin Carl and what he taught him."},
-    {"track_number": 3, "term": "Book of Deuteronomy", "timestamp_seconds": 120, "context_note": "Connected to Carl's teaching about Deuteronomy."},
-    {"track_number": 8, "term": "Barack Obama", "timestamp_seconds": 100, "context_note": "Lamar name-drops President Obama."},
-    {"track_number": 6, "term": "Rihanna", "timestamp_seconds": 25, "context_note": "Rihanna's featured vocals."},
-    {"track_number": 10, "term": "Zacari", "timestamp_seconds": 10, "context_note": "Zacari sings the hook."},
-    {"track_number": 11, "term": "U2", "timestamp_seconds": 190, "context_note": "Bono of U2 sings in the final part of the track."},
-    {"track_number": 12, "term": "Carl Duckworth", "timestamp_seconds": 0, "context_note": "The song opens with a voicemail from Lamar's cousin Carl."},
-    {"track_number": 12, "term": "Book of Deuteronomy", "timestamp_seconds": 10, "context_note": "In the voicemail Carl reads from Deuteronomy (cited as 28:28)."},
-    {"track_number": 12, "term": "Black Hebrew Israelites", "timestamp_seconds": 20, "context_note": "The voicemail explains Hebrew Israelite beliefs about God's punishment."},
-    {"track_number": 12, "term": "Compton", "timestamp_seconds": 180, "context_note": "Second section: his fears at age 17, growing up in Compton."},
-    {"track_number": 12, "term": "To Pimp a Butterfly", "timestamp_seconds": 330, "context_note": "Third section: his fears at age 27, after the success of To Pimp a Butterfly."},
-    {"track_number": 12, "term": "Carl Duckworth", "timestamp_seconds": 430, "context_note": "Near the end a second voicemail from Carl continues the first."},
-    {"track_number": 14, "term": "Kenny \"Ducky\" Duckworth", "timestamp_seconds": 20, "context_note": "The story begins with Lamar's father working at a KFC."},
-    {"track_number": 14, "term": "Anthony \"Top Dawg\" Tiffith", "timestamp_seconds": 35, "context_note": "Tiffith, future head of TDE, is introduced as a regular customer planning a robbery."},
-    {"track_number": 14, "term": "KFC", "timestamp_seconds": 50, "context_note": "Ducky gives free chicken and extra biscuits at the drive-thru."},
-    {"track_number": 14, "term": "Top Dawg Entertainment", "timestamp_seconds": 210, "context_note": "The ending explains that this moment led to Lamar later signing with TDE."}
-  ]
+  "passages": [],
+  "phrases": []
 }

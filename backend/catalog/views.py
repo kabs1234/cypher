@@ -4,23 +4,23 @@ from rest_framework import viewsets
 
 from config.permissions import IsStaffOrReadOnly
 
-from .models import Album, AnnotationStatus, Artist, Term, Track, TrackReference
+from .models import Album, AnnotationStatus, Artist, Term, Track
 from .serializers import (
     AlbumSerializer,
     ArtistSerializer,
     TermSerializer,
-    TrackReferenceSerializer,
     TrackSerializer,
 )
 
 
 class TrackFilter(django_filters.FilterSet):
     artist = django_filters.NumberFilter(field_name="album__artist")
-    annotation_status = django_filters.ChoiceFilter(choices=AnnotationStatus.choices)
+    translation_status = django_filters.ChoiceFilter(choices=AnnotationStatus.choices)
+    breakdown_status = django_filters.ChoiceFilter(choices=AnnotationStatus.choices)
 
     class Meta:
         model = Track
-        fields = ["album", "artist", "annotation_status"]
+        fields = ["album", "artist", "translation_status", "breakdown_status"]
 
 
 class ArtistViewSet(viewsets.ModelViewSet):
@@ -41,7 +41,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
 
 
 class TrackViewSet(viewsets.ModelViewSet):
-    queryset = Track.objects.select_related("album__artist").annotate(reference_count=Count("references"))
+    queryset = Track.objects.select_related("album__artist").annotate(passage_count=Count("passages"))
     serializer_class = TrackSerializer
     permission_classes = [IsStaffOrReadOnly]
     filterset_class = TrackFilter
@@ -56,11 +56,3 @@ class TermViewSet(viewsets.ModelViewSet):
     filterset_fields = ["type", "status"]
     search_fields = ["name", "explanation"]
     ordering_fields = ["name", "created_at"]
-
-
-class TrackReferenceViewSet(viewsets.ModelViewSet):
-    queryset = TrackReference.objects.select_related("track", "term")
-    serializer_class = TrackReferenceSerializer
-    permission_classes = [IsStaffOrReadOnly]
-    filterset_fields = ["track", "term"]
-    ordering_fields = ["timestamp_seconds"]

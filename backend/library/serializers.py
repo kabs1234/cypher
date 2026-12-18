@@ -1,10 +1,11 @@
 from rest_framework import serializers
 
+from annotations.models import Phrase
 from catalog.serializers import TermSerializer, TrackSerializer
 
 from .models import Collection, CollectionItem
 
-ONE_TARGET_MESSAGE = "Send exactly one of track or term."
+ONE_TARGET_MESSAGE = "Send exactly one of track, term or phrase."
 DUPLICATE_MESSAGE = "This item is already in the collection."
 DUPLICATE_NAME_MESSAGE = "You already have a collection with this name."
 
@@ -27,20 +28,30 @@ class CollectionSerializer(serializers.ModelSerializer):
         return value
 
 
-class CollectionItemSerializer(serializers.ModelSerializer):
-    track_detail = TrackSerializer(source="track", read_only=True)
+class SavedPhraseSerializer(serializers.ModelSerializer):
+    track_title = serializers.CharField(source="track.title", read_only=True)
     term_detail = TermSerializer(source="term", read_only=True)
 
     class Meta:
+        model = Phrase
+        fields = ["id", "track", "track_title", "original", "translated", "note", "term_detail"]
+
+
+class CollectionItemSerializer(serializers.ModelSerializer):
+    track_detail = TrackSerializer(source="track", read_only=True)
+    term_detail = TermSerializer(source="term", read_only=True)
+    phrase_detail = SavedPhraseSerializer(source="phrase", read_only=True)
+
+    class Meta:
         model = CollectionItem
-        fields = ["id", "track", "term", "added_at", "track_detail", "term_detail"]
+        fields = ["id", "track", "term", "phrase", "added_at", "track_detail", "term_detail", "phrase_detail"]
 
     def validate(self, attrs: dict) -> dict:
-        track, term = attrs.get("track"), attrs.get("term")
-        if (track is None) == (term is None):
+        track, term, phrase = attrs.get("track"), attrs.get("term"), attrs.get("phrase")
+        if [track, term, phrase].count(None) != 2:
             raise serializers.ValidationError(ONE_TARGET_MESSAGE)
         collection = self.context["collection"]
-        if collection.items.filter(track=track, term=term).exists():
+        if collection.items.filter(track=track, term=term, phrase=phrase).exists():
             raise serializers.ValidationError(DUPLICATE_MESSAGE)
         return attrs
 

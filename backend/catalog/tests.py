@@ -1,12 +1,20 @@
+import json
+import tempfile
 from io import StringIO
+from pathlib import Path
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Album, Artist, Term, TermType, Track, TrackReference
+from annotations.models import GenerationJob, JobStatus, Passage, Phrase
+
+from .management.commands.seed import load_album_file
+
+from .models import Album, AnnotationStatus, Artist, Term, TermType, Track
 
 TRACK_DURATION_SECONDS = 120
 
@@ -36,7 +44,7 @@ class ApiFoundationTests(APITestCase):
         self.assertEqual(set(response.data), {"detail"})
 
 
-class TrackReferenceApiTests(APITestCase):
+class TrackApiTests(APITestCase):
     def setUp(self) -> None:
         self.client.force_authenticate(make_staff())
         artist = Artist.objects.create(name="Test Artist", active_since=2000)
@@ -44,101 +52,6 @@ class TrackReferenceApiTests(APITestCase):
         self.track = Track.objects.create(
             title="Song", album=album, track_number=1, duration_seconds=TRACK_DURATION_SECONDS
         )
-        self.term = Term.objects.create(
-            name="Compton", type=TermType.PLACE, explanation="A city.", sources="https://example.com"
-        )
-
-    def post_reference(self, timestamp_seconds: int):
-        return self.client.post(
-            "/api/references/",
-            {
-                "track": self.track.id,
-                "term": self.term.id,
-                "timestamp_seconds": timestamp_seconds,
-                "context_note": "note",
-            },
-            format="json",
-        )
-
-    def test_create_returns_names_alongside_ids(self) -> None:
-        response = self.post_reference(65)
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data["track"], self.track.id)
-        self.assertEqual(response.data["track_title"], "Song")
-        self.assertEqual(response.data["term_name"], "Compton")
-        self.assertEqual(response.data["term_type"], "place")
-        self.assertEqual(response.data["timestamp"], "1:05")
-
-    def test_timestamp_equal_to_duration_is_accepted(self) -> None:
-        response = self.post_reference(TRACK_DURATION_SECONDS)
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-
-    def test_timestamp_past_duration_is_rejected(self) -> None:
-        response = self.post_reference(TRACK_DURATION_SECONDS + 1)
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("timestamp_seconds", response.data["errors"])
-
-    def test_negative_timestamp_is_rejected(self) -> None:
-        response = self.post_reference(-1)
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("timestamp_seconds", response.data["errors"])
-
-    def test_duplicate_reference_is_rejected(self) -> None:
-        self.post_reference(30)
-
-        response = self.post_reference(30)
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_patch_timestamp_past_duration_is_rejected(self) -> None:
-        reference = TrackReference.objects.create(
-            track=self.track, term=self.term, timestamp_seconds=10, context_note="note"
-        )
-
-        response = self.client.patch(
-            f"/api/references/{reference.id}/", {"timestamp_seconds": 500}, format="json"
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_filter_by_term(self) -> None:
-        other_term = Term.objects.create(
-            name="Fox News", type=TermType.BRAND, explanation="A channel.", sources="https://example.com"
-        )
-        TrackReference.objects.create(track=self.track, term=self.term, timestamp_seconds=10, context_note="a")
-        TrackReference.objects.create(track=self.track, term=other_term, timestamp_seconds=20, context_note="b")
-
-        response = self.client.get(f"/api/references/?term={other_term.id}")
-
-        self.assertEqual([item["term_name"] for item in response.data["results"]], ["Fox News"])
-
-    def test_reference_includes_term_detail(self) -> None:
-        TrackReference.objects.create(track=self.track, term=self.term, timestamp_seconds=10, context_note="a")
-
-        response = self.client.get(f"/api/references/?track={self.track.id}")
-
-        self.assertEqual(response.data["results"][0]["term_detail"]["name"], "Compton")
-
-    def test_reference_accepts_line_index_and_quote(self) -> None:
-        response = self.client.post(
-            "/api/references/",
-            {
-                "track": self.track.id,
-                "term": self.term.id,
-                "timestamp_seconds": 5,
-                "context_note": "note",
-                "line_index": 3,
-                "quote": "Compton",
-            },
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual((response.data["line_index"], response.data["quote"]), (3, "Compton"))
 
     def test_two_singles_without_track_numbers_coexist(self) -> None:
         album = self.track.album
@@ -147,18 +60,50 @@ class TrackReferenceApiTests(APITestCase):
 
         self.assertEqual(album.tracks.filter(track_number__isnull=True).count(), 2)
 
-    def test_track_list_counts_references(self) -> None:
-        TrackReference.objects.create(track=self.track, term=self.term, timestamp_seconds=10, context_note="a")
+    def test_track_list_counts_passages(self) -> None:
+        Passage.objects.create(track=self.track, first_line=0, last_line=1, seconds=1, first_line_text="a", meaning="…")
 
         response = self.client.get(f"/api/tracks/?album={self.track.album_id}")
 
-        self.assertEqual(response.data["results"][0]["reference_count"], 1)
+        self.assertEqual(response.data["results"][0]["passage_count"], 1)
+        self.assertNotIn("reference_count", response.data["results"][0])
 
-    def test_track_exposes_artist_and_annotation_status(self) -> None:
+    def test_track_exposes_artist_and_both_statuses(self) -> None:
         response = self.client.get(f"/api/tracks/{self.track.id}/")
 
         self.assertEqual(response.data["artist_name"], "Test Artist")
-        self.assertEqual(response.data["annotation_status"], "none")
+        self.assertEqual((response.data["translation_status"], response.data["breakdown_status"]), ("none", "none"))
+        self.assertNotIn("annotation_status", response.data)
+        self.assertIsNone(response.data["generation_error"])
+
+    def test_track_shows_generation_error_when_a_step_failed(self) -> None:
+        GenerationJob.objects.create(track=self.track, status=JobStatus.FAILED, error="translation: quota")
+        Track.objects.filter(pk=self.track.pk).update(translation_status=AnnotationStatus.FAILED)
+
+        response = self.client.get(f"/api/tracks/{self.track.id}/")
+
+        self.assertEqual(response.data["generation_error"], "translation: quota")
+
+    def test_generation_error_is_hidden_from_non_staff(self) -> None:
+        GenerationJob.objects.create(track=self.track, status=JobStatus.FAILED, error="translation: quota")
+        Track.objects.filter(pk=self.track.pk).update(translation_status=AnnotationStatus.FAILED)
+        self.client.force_authenticate(None)
+
+        response = self.client.get(f"/api/tracks/{self.track.id}/")
+
+        self.assertIsNone(response.data["generation_error"])
+        self.assertEqual(response.data["translation_status"], "failed")
+
+    def test_tracks_filter_by_breakdown_status(self) -> None:
+        Track.objects.filter(pk=self.track.pk).update(breakdown_status=AnnotationStatus.DONE)
+        Track.objects.create(title="Other", album=self.track.album, track_number=2, duration_seconds=90)
+
+        response = self.client.get("/api/tracks/?breakdown_status=done")
+
+        self.assertEqual([item["title"] for item in response.data["results"]], ["Song"])
+
+    def test_references_endpoint_is_gone(self) -> None:
+        self.assertEqual(self.client.get("/api/references/").status_code, status.HTTP_404_NOT_FOUND)
 
 
 class TermApiTests(APITestCase):
@@ -227,16 +172,6 @@ class CatalogPermissionTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["status"], "reviewed")
 
-    def test_staff_can_delete_reference(self) -> None:
-        reference = TrackReference.objects.create(
-            track=self.short_track, term=self.term, timestamp_seconds=5, context_note="a"
-        )
-        self.client.force_authenticate(make_staff())
-
-        response = self.client.delete(f"/api/references/{reference.id}/")
-
-        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-
     def test_terms_search(self) -> None:
         response = self.client.get("/api/terms/?search=comp")
 
@@ -260,14 +195,13 @@ class CatalogPermissionTests(APITestCase):
 
 
 class SeedCommandTests(TestCase):
-    def test_seed_marks_tracks_done_and_terms_ai_generated(self) -> None:
+    def test_seed_loads_tracks_and_ai_generated_terms(self) -> None:
         call_command("seed", stdout=StringIO())
 
         album = Album.objects.get(title="DAMN.")
         self.assertEqual(album.tracks.count(), 14)
-        self.assertGreater(TrackReference.objects.count(), 0)
         self.assertFalse(Term.objects.exclude(status="ai_generated").exists())
-        self.assertFalse(Track.objects.exclude(annotation_status="done").exists())
+        self.assertFalse(Track.objects.filter(breakdown_status="done").exclude(passages__isnull=False).exists())
 
     def test_seed_skips_when_database_has_data(self) -> None:
         Artist.objects.create(name="Existing Artist", active_since=1990)
@@ -275,3 +209,72 @@ class SeedCommandTests(TestCase):
         call_command("seed", stdout=StringIO())
 
         self.assertFalse(Album.objects.exists())
+
+
+SEED_ALBUM = {
+    "artist": {"name": "Jay-Z", "city_region": "Brooklyn", "active_since": 1986, "bio": ""},
+    "album": {"title": "The Blueprint", "release_year": 2001, "overview_status": "ai_generated", "overview": ""},
+    "tracks": [{"track_number": 12, "title": "Renegade", "duration_seconds": 337, "lrclib_id": 999001}],
+    "terms": [
+        {
+            "name": "Marcy Projects",
+            "type": "place",
+            "explanation": "Public housing in Brooklyn.",
+            "explanation_ru": "Социальное жильё в Бруклине.",
+            "sources": ["https://en.wikipedia.org/wiki/Marcy_Houses"],
+            "notes": "",
+        }
+    ],
+    "passages": [
+        {
+            "track_number": 12,
+            "first_line": 0,
+            "last_line": 2,
+            "seconds": 3,
+            "first_line_text": "The renegade, you been afraid I",
+            "wordplay": "«pop culture» → «pop toasters»",
+            "meaning": "Смысл.",
+            "interpretation": "",
+        }
+    ],
+    "phrases": [
+        {
+            "track_number": 12,
+            "line_index": 4,
+            "seconds": 21,
+            "original": "Marcy",
+            "translated": "",
+            "note": "Его район.",
+            "term": "Marcy Projects",
+            "origin": "breakdown",
+        }
+    ],
+}
+
+
+class SeedFileTests(TestCase):
+    def load(self, data: dict) -> Album:
+        with tempfile.TemporaryDirectory() as directory:
+            seed_file = Path(directory) / "album.json"
+            seed_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            return load_album_file(seed_file)
+
+    def test_seed_loads_passages_and_phrases(self) -> None:
+        album = self.load(SEED_ALBUM)
+
+        track = album.tracks.get()
+        phrase = Phrase.objects.get()
+        self.assertEqual(Passage.objects.get().wordplay, "«pop culture» → «pop toasters»")
+        self.assertEqual((phrase.term.name, phrase.track, phrase.seconds), ("Marcy Projects", track, 21))
+        self.assertEqual((track.translation_status, track.breakdown_status), ("none", "done"))
+
+    def test_seed_leaves_tracks_without_breakdowns_at_none(self) -> None:
+        album = self.load({**SEED_ALBUM, "passages": [], "phrases": []})
+
+        self.assertEqual(album.tracks.get().breakdown_status, "none")
+
+    def test_seed_runs_full_clean_on_phrases(self) -> None:
+        broken = {**SEED_ALBUM, "phrases": [{**SEED_ALBUM["phrases"][0], "note": "", "term": None}]}
+
+        with self.assertRaises(ValidationError):
+            self.load(broken)

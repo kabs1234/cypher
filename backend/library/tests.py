@@ -1,10 +1,16 @@
 from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
+from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from annotations.lrc import LyricLine
+from annotations.models import Passage, Phrase, PhraseOrigin
+from annotations.translation import TranslationResult, save_translation
 from catalog.models import Album, Artist, Term, TermType, Track
 
-from .models import Collection
+from .models import Collection, CollectionItem, UnclearMark
+from .serializers import DUPLICATE_MESSAGE, ONE_TARGET_MESSAGE
 
 
 class CollectionApiTests(APITestCase):
@@ -101,3 +107,107 @@ class CollectionApiTests(APITestCase):
         self.owner.delete()
 
         self.assertFalse(Collection.objects.filter(name="Favorites", owner_id=self.owner.id).exists())
+
+
+class ReadingLibraryModelTests(TestCase):
+    def setUp(self) -> None:
+        self.reader = User.objects.create_user("ann", password="pw-123456!")
+        artist = Artist.objects.create(name="Jay-Z")
+        album = Album.objects.create(title="The Blueprint", artist=artist)
+        self.track = Track.objects.create(title="Renegade", album=album, track_number=12, duration_seconds=337)
+        self.phrase = Phrase.objects.create(
+            track=self.track,
+            line_index=1,
+            seconds=8,
+            original="pop toasters",
+            note="сленг: стреляют",
+            origin=PhraseOrigin.TRANSLATION,
+        )
+        self.passage = Passage.objects.create(
+            track=self.track, first_line=0, last_line=2, seconds=3, first_line_text="The renegade", meaning="…"
+        )
+        self.favorites = Collection.objects.get(owner=self.reader, is_default=True)
+
+    def test_unclear_mark_unique_per_user_passage(self) -> None:
+        UnclearMark.objects.create(user=self.reader, passage=self.passage)
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            UnclearMark.objects.create(user=self.reader, passage=self.passage)
+
+    def test_collection_item_accepts_phrase_target(self) -> None:
+        item = CollectionItem.objects.create(collection=self.favorites, phrase=self.phrase)
+
+        self.assertEqual(item.phrase, self.phrase)
+
+    def test_collection_item_rejects_two_targets(self) -> None:
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CollectionItem.objects.create(collection=self.favorites, track=self.track, phrase=self.phrase)
+
+    def test_phrase_unique_per_collection(self) -> None:
+        CollectionItem.objects.create(collection=self.favorites, phrase=self.phrase)
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CollectionItem.objects.create(collection=self.favorites, phrase=self.phrase)
+
+
+class PhraseCollectionApiTests(APITestCase):
+    def setUp(self) -> None:
+        self.reader = User.objects.create_user("ann", password="pw-123456!")
+        artist = Artist.objects.create(name="Jay-Z")
+        album = Album.objects.create(title="The Blueprint", artist=artist)
+        self.track = Track.objects.create(title="Renegade", album=album, track_number=12, duration_seconds=337)
+        self.phrase = Phrase.objects.create(
+            track=self.track, line_index=1, seconds=8, original="pop toasters", translated="палят из пушек",
+            note="toaster — сленг: пушка", origin=PhraseOrigin.TRANSLATION,
+        )
+        self.favorites = Collection.objects.get(owner=self.reader, is_default=True)
+        self.items_url = f"/api/collections/{self.favorites.id}/items/"
+        self.client.force_authenticate(self.reader)
+
+    def save_phrase(self, payload: dict | None = None):
+        return self.client.post(self.items_url, payload or {"phrase": self.phrase.id}, format="json")
+
+    def test_save_phrase_to_collection(self) -> None:
+        response = self.save_phrase()
+
+        detail = response.data["phrase_detail"]
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual((detail["original"], detail["translated"]), ("pop toasters", "палят из пушек"))
+        self.assertEqual((detail["track"], detail["track_title"]), (self.track.id, "Renegade"))
+
+    def test_rejects_track_and_phrase_together(self) -> None:
+        response = self.save_phrase({"phrase": self.phrase.id, "track": self.track.id})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(ONE_TARGET_MESSAGE, str(response.data))
+
+    def test_duplicate_phrase_rejected(self) -> None:
+        self.save_phrase()
+
+        response = self.save_phrase()
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(DUPLICATE_MESSAGE, str(response.data))
+
+    def test_list_items_kind_phrase(self) -> None:
+        self.save_phrase()
+        self.client.post(self.items_url, {"track": self.track.id}, format="json")
+
+        response = self.client.get(f"{self.items_url}?kind=phrase")
+
+        self.assertEqual([item["phrase"] for item in response.data["results"]], [self.phrase.id])
+
+    def test_saved_in_by_phrase(self) -> None:
+        item = self.save_phrase()
+
+        response = self.client.get(f"/api/saved/?phrase={self.phrase.id}")
+
+        self.assertEqual(response.data, [{"collection": self.favorites.id, "item": item.data["id"]}])
+
+    def test_regenerating_translation_removes_saved_phrase(self) -> None:
+        self.save_phrase()
+        lines = [LyricLine(0, 3.0, "The renegade"), LyricLine(1, 8.0, "where they pop toasters")]
+
+        save_translation(self.track, lines, TranslationResult(lines=[], phrases=[]))
+
+        self.assertFalse(self.favorites.items.exists())

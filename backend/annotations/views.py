@@ -4,26 +4,28 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.models import Track
 from catalog.serializers import TrackSerializer
+from library.models import CollectionItem, UnclearMark
 
 from .importer import ensure_lyrics, import_lrclib_record
 from .jobs import GenerationConflict, NotGeneratable, annotatable_lines, enqueue_generation
 from .lrc import parse_lrc
 from .lrclib import LrclibRecord, LrclibUnavailable, get_lrclib_client
-from .models import Lyrics
+from .models import GenerationStep, Lyrics, PhraseOrigin
 from .serializers import (
+    GenerateRequestSerializer,
     GenerationJobSerializer,
     ImportRequestSerializer,
     LyricsSerializer,
+    RegenerationImpactSerializer,
     SearchResultSerializer,
 )
-from .throttles import AiThrottle
 
 NO_LYRICS = "No lyrics found for this track."
 NO_RECORD = "LRCLIB has no song with this id."
@@ -73,7 +75,7 @@ class LyricsView(APIView):
 
 
 class LrclibSearchView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
         parameters=[OpenApiParameter("q", OpenApiTypes.STR, required=True)],
@@ -128,9 +130,7 @@ def find_existing_track_id(record: LrclibRecord) -> int | None:
 
 
 class TrackImportView(APIView):
-    permission_classes = [IsAuthenticated]
-    throttle_classes = [AiThrottle]
-    throttle_scope = "ai"
+    permission_classes = [IsAdminUser]
 
     @extend_schema(request=ImportRequestSerializer, responses={200: TrackSerializer, 201: TrackSerializer})
     def post(self, request: Request) -> Response:
@@ -144,24 +144,51 @@ class TrackImportView(APIView):
             raise NotFound(NO_RECORD)
         track, created = import_lrclib_record(record)
         code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-        return Response(TrackSerializer(track).data, status=code)
+        return Response(TrackSerializer(track, context={"request": request}).data, status=code)
 
 
 class GenerateView(APIView):
-    permission_classes = [IsAuthenticated]
-    throttle_classes = [AiThrottle]
-    throttle_scope = "ai"
+    permission_classes = [IsAdminUser]
 
-    @extend_schema(request=None, responses={202: GenerationJobSerializer})
+    @extend_schema(request=GenerateRequestSerializer, responses={202: GenerationJobSerializer})
     def post(self, request: Request, pk: int) -> Response:
+        serializer = GenerateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         if not settings.GEMINI_API_KEY:
             raise GenerationNotConfigured()
         track = get_object_or_404(Track, pk=pk)
         lyrics = load_lyrics(track)
         try:
-            job = enqueue_generation(track, lyrics, request.user)
+            job = enqueue_generation(track, lyrics, request.user, serializer.validated_data["step"])
         except GenerationConflict as error:
             raise Conflict(str(error)) from error
         except NotGeneratable as error:
             raise Unprocessable(str(error)) from error
         return Response(GenerationJobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+
+PHRASE_ORIGINS_REPLACED = {
+    GenerationStep.FULL: [PhraseOrigin.TRANSLATION, PhraseOrigin.BREAKDOWN],
+    GenerationStep.TRANSLATION: [PhraseOrigin.TRANSLATION],
+    GenerationStep.BREAKDOWN: [PhraseOrigin.BREAKDOWN],
+}
+
+
+class RegenerationImpactView(APIView):
+    permission_classes = [IsAdminUser]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("step", OpenApiTypes.STR, enum=GenerationStep.values)],
+        responses={200: RegenerationImpactSerializer},
+    )
+    def get(self, request: Request, pk: int) -> Response:
+        track = get_object_or_404(Track, pk=pk)
+        serializer = GenerateRequestSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        step = serializer.validated_data["step"]
+        saved_phrases = CollectionItem.objects.filter(
+            phrase__track=track, phrase__origin__in=PHRASE_ORIGINS_REPLACED[step]
+        ).count()
+        replaces_passages = step != GenerationStep.TRANSLATION
+        unclear_marks = UnclearMark.objects.filter(passage__track=track).count() if replaces_passages else 0
+        return Response({"saved_phrases": saved_phrases, "unclear_marks": unclear_marks})

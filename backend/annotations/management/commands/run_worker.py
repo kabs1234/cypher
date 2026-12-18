@@ -33,6 +33,6 @@ class Command(BaseCommand):
         job = claim_next_job()
         if job is None:
             return False
-        self.stdout.write(f"Annotating track {job.track_id} (job {job.id})")
+        self.stdout.write(f"Running {job.step} for track {job.track_id} (job {job.id})")
         run_job(job, make_client)
         return True

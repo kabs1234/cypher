@@ -1,12 +1,4 @@
-from django.core.exceptions import ValidationError
 from django.db import models
-
-SECONDS_PER_MINUTE = 60
-
-
-def format_seconds(total_seconds: int) -> str:
-    minutes, seconds = divmod(total_seconds, SECONDS_PER_MINUTE)
-    return f"{minutes}:{seconds:02d}"
 
 
 class ContentStatus(models.TextChoices):
@@ -78,7 +70,10 @@ class Track(TimeStampedModel):
     track_number = models.PositiveSmallIntegerField(null=True, blank=True)
     duration_seconds = models.PositiveIntegerField()
     lrclib_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    annotation_status = models.CharField(
+    translation_status = models.CharField(
+        max_length=10, choices=AnnotationStatus.choices, default=AnnotationStatus.NONE
+    )
+    breakdown_status = models.CharField(
         max_length=10, choices=AnnotationStatus.choices, default=AnnotationStatus.NONE
     )
 
@@ -112,39 +107,3 @@ class Term(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.type})"
-
-
-class TrackReference(TimeStampedModel):
-    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="references")
-    term = models.ForeignKey(Term, on_delete=models.CASCADE, related_name="references")
-    timestamp_seconds = models.PositiveIntegerField()
-    context_note = models.CharField(max_length=300)
-    line_index = models.PositiveIntegerField(null=True, blank=True)
-    quote = models.CharField(max_length=120, blank=True)
-
-    class Meta:
-        ordering = ["track", "timestamp_seconds"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["track", "term", "timestamp_seconds"],
-                name="unique_reference_per_track_term_timestamp",
-            ),
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.track.title} @ {format_seconds(self.timestamp_seconds)}: {self.term.name}"
-
-    def clean(self) -> None:
-        if self.track_id is None or self.timestamp_seconds is None:
-            return
-        if self.timestamp_seconds > self.track.duration_seconds:
-            raise ValidationError(
-                {"timestamp_seconds": timestamp_out_of_range_message(self.track)}
-            )
-
-
-def timestamp_out_of_range_message(track: Track) -> str:
-    return (
-        f"Timestamp must be between 0 and the track duration "
-        f"({track.duration_seconds} seconds) for '{track.title}'."
-    )

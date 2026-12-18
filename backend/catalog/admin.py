@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Album, Artist, Term, Track, TrackReference
+from .models import Album, Artist, Term, Track
 
 
 @admin.register(Artist)
@@ -18,7 +18,7 @@ class AlbumAdmin(admin.ModelAdmin):
 
 @admin.register(Track)
 class TrackAdmin(admin.ModelAdmin):
-    list_display = ["track_number", "title", "album", "duration_seconds"]
+    list_display = ["track_number", "title", "album", "duration_seconds", "translation_status", "breakdown_status"]
     list_filter = ["album"]
     search_fields = ["title"]
 
@@ -28,10 +28,3 @@ class TermAdmin(admin.ModelAdmin):
     list_display = ["name", "type", "status"]
     list_filter = ["type", "status"]
     search_fields = ["name", "explanation"]
-
-
-@admin.register(TrackReference)
-class TrackReferenceAdmin(admin.ModelAdmin):
-    list_display = ["track", "timestamp_seconds", "term", "context_note"]
-    list_filter = ["track__album", "term__type"]
-    search_fields = ["term__name", "track__title", "context_note"]

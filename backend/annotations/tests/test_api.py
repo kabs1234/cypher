@@ -8,8 +8,9 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from annotations.lrclib import LrclibRecord, LrclibUnavailable
-from annotations.models import Lyrics
+from annotations.models import Lyrics, Passage, Phrase, PhraseOrigin
 from catalog.models import Album, AnnotationStatus, Artist, Track
+from library.models import Collection, CollectionItem, UnclearMark
 
 RECORD = LrclibRecord(
     id=7,
@@ -21,7 +22,6 @@ RECORD = LrclibRecord(
     synced="[00:01.00] first line\n[00:05.00] second line",
     instrumental=False,
 )
-LOW_RATES = {"ai": "2/day"}
 
 
 @dataclass
@@ -47,15 +47,6 @@ class FakeLrclib:
         return [] if found is None else [found]
 
 
-def throttle_rates(rates: dict) -> dict:
-    return {
-        "DEFAULT_THROTTLE_RATES": rates,
-        "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
-        "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
-        "DEFAULT_PAGINATION_CLASS": "config.pagination.StandardPagination",
-        "EXCEPTION_HANDLER": "config.exceptions.error_shape_handler",
-    }
-
 
 @override_settings(GEMINI_API_KEY="test-key")
 class AnnotationApiTests(APITestCase):
@@ -74,8 +65,8 @@ class AnnotationApiTests(APITestCase):
     def give_lyrics(self, synced: str = RECORD.synced, instrumental: bool = False) -> None:
         Lyrics.objects.create(track=self.track, synced_lrc=synced, is_instrumental=instrumental)
 
-    def generate(self):
-        return self.client.post(f"/api/tracks/{self.track.id}/generate/")
+    def generate(self, payload: dict | None = None):
+        return self.client.post(f"/api/tracks/{self.track.id}/generate/", payload or {}, format="json")
 
     def test_guest_cannot_search_import_or_generate(self) -> None:
         search = self.client.get("/api/lrclib/search/?q=dna")
@@ -111,14 +102,14 @@ class AnnotationApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_search_requires_query(self) -> None:
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.client.get("/api/lrclib/search/")
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_search_marks_already_imported_tracks(self) -> None:
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.client.get("/api/lrclib/search/?q=dna")
 
@@ -132,7 +123,7 @@ class AnnotationApiTests(APITestCase):
             replace(RECORD, id=9, track="Dna"),
             replace(RECORD, id=10, track="DNA. (Remix)", artist="Someone Else"),
         ]
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.client.get("/api/lrclib/search/?q=dna")
 
@@ -141,7 +132,7 @@ class AnnotationApiTests(APITestCase):
     def test_search_recognises_a_track_already_in_cypher_by_name(self) -> None:
         Track.objects.filter(pk=self.track.pk).update(lrclib_id=None)
         self.fake.search = lambda query: [replace(RECORD, id=555)]
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.client.get("/api/lrclib/search/?q=dna")
 
@@ -149,7 +140,7 @@ class AnnotationApiTests(APITestCase):
 
     def test_import_twice_returns_created_then_existing(self) -> None:
         self.track.delete()
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         first = self.client.post("/api/tracks/import/", {"lrclib_id": 7}, format="json")
         second = self.client.post("/api/tracks/import/", {"lrclib_id": 7}, format="json")
@@ -159,7 +150,7 @@ class AnnotationApiTests(APITestCase):
 
     def test_import_unknown_id_is_404(self) -> None:
         self.fake.record = None
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.client.post("/api/tracks/import/", {"lrclib_id": 999}, format="json")
 
@@ -167,38 +158,99 @@ class AnnotationApiTests(APITestCase):
 
     def test_generate_queues_job(self) -> None:
         self.give_lyrics()
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.generate()
 
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
         self.assertEqual(response.data["status"], "queued")
         self.track.refresh_from_db()
-        self.assertEqual(self.track.annotation_status, AnnotationStatus.QUEUED)
+        self.assertEqual(response.data["step"], "full")
+        self.assertEqual(
+            (self.track.translation_status, self.track.breakdown_status), (AnnotationStatus.QUEUED, AnnotationStatus.QUEUED)
+        )
 
     def test_second_generate_while_queued_is_409(self) -> None:
         self.give_lyrics()
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
         self.generate()
 
         response = self.generate()
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
 
-    def test_done_track_only_staff_can_regenerate(self) -> None:
+    def test_reader_gets_403_on_generate(self) -> None:
         self.give_lyrics()
-        Track.objects.filter(pk=self.track.pk).update(annotation_status=AnnotationStatus.DONE)
-
         self.client.force_authenticate(self.user)
-        by_user = self.generate()
-        self.client.force_authenticate(self.staff)
-        by_staff = self.generate()
 
-        self.assertEqual((by_user.status_code, by_staff.status_code), (status.HTTP_409_CONFLICT, status.HTTP_202_ACCEPTED))
+        self.assertEqual(self.generate().status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_reader_gets_403_on_import(self) -> None:
+        self.client.force_authenticate(self.user)
+
+        response = self.client.post("/api/tracks/import/", {"lrclib_id": 7}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_reader_gets_403_on_lrclib_search(self) -> None:
+        self.client.force_authenticate(self.user)
+
+        self.assertEqual(self.client.get("/api/lrclib/search/?q=dna").status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_staff_can_regenerate_done_track(self) -> None:
+        self.give_lyrics()
+        Track.objects.filter(pk=self.track.pk).update(breakdown_status=AnnotationStatus.DONE)
+        self.client.force_authenticate(self.staff)
+
+        self.assertEqual(self.generate().status_code, status.HTTP_202_ACCEPTED)
+
+    def test_staff_generate_accepts_step(self) -> None:
+        self.give_lyrics()
+        self.client.force_authenticate(self.staff)
+
+        response = self.generate({"step": "translation"})
+
+        self.track.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
+        self.assertEqual(response.data["step"], "translation")
+        self.assertEqual(
+            (self.track.translation_status, self.track.breakdown_status), (AnnotationStatus.QUEUED, AnnotationStatus.NONE)
+        )
+
+    def test_generate_rejects_unknown_step(self) -> None:
+        self.give_lyrics()
+        self.client.force_authenticate(self.staff)
+
+        self.assertEqual(self.generate({"step": "everything"}).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_regeneration_impact_counts(self) -> None:
+        phrase = Phrase.objects.create(
+            track=self.track, line_index=0, seconds=1, original="first", note="первая", origin=PhraseOrigin.TRANSLATION
+        )
+        passage = Passage.objects.create(track=self.track, first_line=0, last_line=1, seconds=1, first_line_text="first", meaning="…")
+        CollectionItem.objects.create(collection=Collection.objects.get(owner=self.user), phrase=phrase)
+        UnclearMark.objects.create(user=self.user, passage=passage)
+        self.client.force_authenticate(self.staff)
+
+        counts = {
+            step: self.client.get(f"/api/tracks/{self.track.id}/regeneration-impact/?step={step}").data
+            for step in ["translation", "breakdown", "full"]
+        }
+
+        self.assertEqual(counts["translation"], {"saved_phrases": 1, "unclear_marks": 0})
+        self.assertEqual(counts["breakdown"], {"saved_phrases": 0, "unclear_marks": 1})
+        self.assertEqual(counts["full"], {"saved_phrases": 1, "unclear_marks": 1})
+
+    def test_reader_gets_403_on_regeneration_impact(self) -> None:
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get(f"/api/tracks/{self.track.id}/regeneration-impact/?step=full")
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_generate_without_key_is_503(self) -> None:
         self.give_lyrics()
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         with override_settings(GEMINI_API_KEY=""):
             response = self.generate()
@@ -207,18 +259,8 @@ class AnnotationApiTests(APITestCase):
 
     def test_generate_instrumental_is_422(self) -> None:
         self.give_lyrics(synced="", instrumental=True)
-        self.client.force_authenticate(self.user)
+        self.client.force_authenticate(self.staff)
 
         response = self.generate()
 
         self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
-
-    @override_settings(REST_FRAMEWORK=throttle_rates(LOW_RATES))
-    def test_import_is_throttled_for_users_not_staff(self) -> None:
-        self.client.force_authenticate(self.user)
-        user_codes = [self.client.post("/api/tracks/import/", {"lrclib_id": 7}, format="json").status_code for _ in range(3)]
-        self.client.force_authenticate(self.staff)
-        staff_codes = [self.client.post("/api/tracks/import/", {"lrclib_id": 7}, format="json").status_code for _ in range(3)]
-
-        self.assertEqual(user_codes[-1], status.HTTP_429_TOO_MANY_REQUESTS)
-        self.assertNotIn(status.HTTP_429_TOO_MANY_REQUESTS, staff_codes)

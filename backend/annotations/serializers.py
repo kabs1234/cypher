@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import GenerationJob
+from .models import GenerationJob, GenerationStep
 
 
 class LyricLineSerializer(serializers.Serializer):
@@ -32,4 +32,13 @@ class ImportRequestSerializer(serializers.Serializer):
 class GenerationJobSerializer(serializers.ModelSerializer):
     class Meta:
         model = GenerationJob
-        fields = ["id", "status", "track", "error", "created_at", "started_at", "finished_at"]
+        fields = ["id", "step", "status", "track", "error", "created_at", "started_at", "finished_at"]
+
+
+class GenerateRequestSerializer(serializers.Serializer):
+    step = serializers.ChoiceField(choices=GenerationStep.choices, default=GenerationStep.FULL)
+
+
+class RegenerationImpactSerializer(serializers.Serializer):
+    saved_phrases = serializers.IntegerField()
+    unclear_marks = serializers.IntegerField()

@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 import requests
 from django.test import SimpleTestCase
 
-from annotations.generator import AnnotationItem, AnnotationSet
+from annotations.breakdown import BreakdownResult, TermItem
 from annotations.lrclib import USER_AGENT
 from annotations.sources import SourceChecker, keep_reachable_sources
 
@@ -35,8 +35,8 @@ class FakeSession:
         return FakeResponse(outcome)
 
 
-def make_item(sources: list[str]) -> AnnotationItem:
-    return AnnotationItem(
+def make_item(sources: list[str]) -> TermItem:
+    return TermItem(
         line_index=0,
         quote="Compton",
         term_name="Compton",
@@ -44,7 +44,7 @@ def make_item(sources: list[str]) -> AnnotationItem:
         explanation="A city.",
         explanation_ru="Город.",
         sources=sources,
-        context_note="His hometown.",
+        note="His hometown.",
     )
 
 
@@ -98,9 +98,9 @@ class SourceCheckerTests(SimpleTestCase):
 class KeepReachableSourcesTests(SimpleTestCase):
     def test_dead_sources_are_removed_and_items_kept(self) -> None:
         session = FakeSession({("HEAD", LIVE): 200, ("HEAD", DEAD): 404})
-        result = AnnotationSet(items=[make_item([LIVE, DEAD]), make_item([DEAD])])
+        result = BreakdownResult(passages=[], terms=[make_item([LIVE, DEAD]), make_item([DEAD])])
 
         checked = keep_reachable_sources(result, SourceChecker(session))
 
-        self.assertEqual([item.sources for item in checked.items], [[LIVE], []])
-        self.assertEqual(result.items[0].sources, [LIVE, DEAD])
+        self.assertEqual([item.sources for item in checked.terms], [[LIVE], []])
+        self.assertEqual(result.terms[0].sources, [LIVE, DEAD])
