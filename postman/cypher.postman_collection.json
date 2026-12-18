@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Cypher API",
-    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password. Generate answers 503 when GEMINI_API_KEY isn't set; the test accepts that.",
+    "description": "Every Cypher endpoint, in an order Collection Runner can run top to bottom. Sign up creates a fresh user and stores its token; requests pass ids along in collection variables; Cleanup deletes what the run created, including the user. Staff-only requests need a superuser: run `docker compose exec backend python manage.py createsuperuser` and put its credentials in the environment's admin_username and admin_password; without them the staff-only requests are skipped, not failed. Generate answers 503 when GEMINI_API_KEY isn't set; the test accepts that.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -17,7 +17,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('username', 'listener_' + Date.now()); pm.collectionVariables.set('password', 'Listen-' + Math.random().toString(36).slice(2, 12));"
+                  "pm.collectionVariables.unset('admin_token'); pm.collectionVariables.set('username', 'listener_' + Date.now()); pm.collectionVariables.set('password', 'Listen-' + Math.random().toString(36).slice(2, 12));"
                 ]
               }
             },
@@ -304,6 +304,15 @@
         {
           "name": "Log in as admin",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('admin_username')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -843,6 +852,15 @@
           "name": "Mark term reviewed as admin",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -887,6 +905,15 @@
           "name": "Create artist as admin",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -930,6 +957,15 @@
           "name": "Create album as admin",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -972,6 +1008,15 @@
         {
           "name": "Update album briefing as admin",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1017,6 +1062,15 @@
           "name": "Update album as a regular user (403)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1060,6 +1114,15 @@
         {
           "name": "Create album with a missing title (400)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2027,6 +2090,15 @@
           "name": "Someone else's collection is hidden (404)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2128,6 +2200,15 @@
           "name": "Reference timestamp past the track's end (400)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2176,6 +2257,15 @@
         {
           "name": "Delete the Postman artist (cascades its album)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('admin_token')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
