@@ -42,6 +42,7 @@ class TrackSerializer(serializers.ModelSerializer):
     artist = serializers.IntegerField(source="album.artist_id", read_only=True)
     artist_name = serializers.CharField(source="album.artist.name", read_only=True)
     annotation_error = serializers.SerializerMethodField()
+    reference_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Track
@@ -57,6 +58,7 @@ class TrackSerializer(serializers.ModelSerializer):
             "lrclib_id",
             "annotation_status",
             "annotation_error",
+            "reference_count",
             *TIMESTAMP_FIELDS,
         ]
         read_only_fields = ["lrclib_id", "annotation_status"]
@@ -66,6 +68,10 @@ class TrackSerializer(serializers.ModelSerializer):
             return None
         latest_job = track.jobs.order_by("-created_at").first()
         return None if latest_job is None else latest_job.error
+
+    def get_reference_count(self, track: Track) -> int:
+        annotated = getattr(track, "reference_count", None)
+        return track.references.count() if annotated is None else annotated
 
 
 class TermSerializer(serializers.ModelSerializer):

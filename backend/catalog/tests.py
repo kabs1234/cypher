@@ -147,6 +147,13 @@ class TrackReferenceApiTests(APITestCase):
 
         self.assertEqual(album.tracks.filter(track_number__isnull=True).count(), 2)
 
+    def test_track_list_counts_references(self) -> None:
+        TrackReference.objects.create(track=self.track, term=self.term, timestamp_seconds=10, context_note="a")
+
+        response = self.client.get(f"/api/tracks/?album={self.track.album_id}")
+
+        self.assertEqual(response.data["results"][0]["reference_count"], 1)
+
     def test_track_exposes_artist_and_annotation_status(self) -> None:
         response = self.client.get(f"/api/tracks/{self.track.id}/")
 

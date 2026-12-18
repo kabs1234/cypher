@@ -1,4 +1,5 @@
 import django_filters
+from django.db.models import Count
 from rest_framework import viewsets
 
 from config.permissions import IsStaffOrReadOnly
@@ -40,7 +41,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
 
 
 class TrackViewSet(viewsets.ModelViewSet):
-    queryset = Track.objects.select_related("album__artist")
+    queryset = Track.objects.select_related("album__artist").annotate(reference_count=Count("references"))
     serializer_class = TrackSerializer
     permission_classes = [IsStaffOrReadOnly]
     filterset_class = TrackFilter
